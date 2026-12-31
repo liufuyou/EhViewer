@@ -9,14 +9,14 @@ on:
       - "README.en.md"
       - "docs/index.html"
       - "data/versions.yaml"
-      - "scripts/render.py"
+      - "scripts/**"
   pull_request:
     paths:
       - "README.md"
       - "README.en.md"
       - "docs/index.html"
       - "data/versions.yaml"
-      - "scripts/render.py"
+      - "scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -36,10 +36,14 @@ jobs:
       - name: 安装依赖
         run: python -m pip install -q -r scripts/requirements.txt
 
+      - name: 跑脚本回归测试
+        run: python -m unittest discover -s scripts -p "test_*.py" -v
+
       - name: 校验生成物与清单一致
         run: python scripts/render.py --check
 
-      # --check 只比对字符串，页面里的 JS 写错了它照样通过，所以单独跑一次语法检查
+      # --check 只比对字符串，页面里的 JS 写错了它照样通过，所以单独跑一次语法检查。
+      # 数据块也是 JS，一起查：JSON 序列化出错（比如漏转义 </script>）会在这里暴露。
       - name: 校验页面脚本
         run: |
           python - <<'PY'
@@ -47,7 +51,8 @@ jobs:
           import re
           html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
           blocks = re.findall(r"<script>(.*?)</script>", html, re.S)
-          pathlib.Path("page.js").write_text(blocks[-1], encoding="utf-8")
-          print(f"提取 {len(blocks)} 段脚本，最后一段 {len(blocks[-1])} 字符")
+          for i, block in enumerate(blocks):
+              pathlib.Path(f"page-{i}.js").write_text(block, encoding="utf-8")
+          print(f"提取 {len(blocks)} 段脚本：" + "、".join(str(len(b)) for b in blocks) + " 字符")
           PY
-          node --check page.js
+          for f in page-*.js; do node --check "$f"; done

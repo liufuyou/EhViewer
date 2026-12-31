@@ -33,15 +33,21 @@ UA = "Mozilla/5.0 (compatible; EhViewer-link-check/1.0)"
 DEAD_CODES = {400, 404, 410, 451}
 
 
-def check_once(url: str) -> tuple[str, int | str, str]:
-    """返回 (级别, 状态码或错误名, 说明)。"""
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+def check_once(url: str, method: str = "HEAD") -> tuple[str, int | str, str]:
+    """返回 (级别, 状态码或错误名, 说明)。
+
+    默认用 HEAD：只要状态码，不把整页 HTML 拉下来。个别服务器不认 HEAD（405/501），
+    这时退回 GET 再试一次。
+    """
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"}, method=method)
     ctx = ssl.create_default_context()
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT, context=ctx) as resp:
             return ("OK", resp.status, "")
     except urllib.error.HTTPError as exc:
         code = exc.code
+        if method == "HEAD" and code in (405, 501):
+            return check_once(url, "GET")
         if code == 451:
             return ("TAKEN_DOWN", code, "被下架（DMCA 或法律原因）")
         if code in DEAD_CODES:
@@ -98,11 +104,13 @@ def main() -> int:
                  if level == "UNREACHABLE" or (level in ("DEAD", "TAKEN_DOWN") and not t[3])]
 
     if args.markdown:
+        def md(s: object) -> str:
+            return str(s).replace("|", "\\|").replace("\n", " ")
         print("自动巡检发现下列链接需要处理。本 issue 由 GitHub Actions 生成。\n")
         print("| 状态 | 变体 | 链接 | 说明 |")
         print("| --- | --- | --- | --- |")
         for t, level, code, note in hard_fail + soft_fail:
-            print(f"| `{level}` {code} | {t[1]} | {t[2]} | {note or '—'} |")
+            print(f"| `{level}` {code} | {md(t[1])} | {md(t[2])} | {md(note or '—')} |")
         print()
         print("处理方式：修改 `data/versions.yaml` 中对应条目的 `status` 或 `url`，然后运行 `python scripts/render.py`。")
     elif args.json:

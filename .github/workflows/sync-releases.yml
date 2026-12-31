@@ -57,18 +57,20 @@ jobs:
             exit "$code"
           fi
 
-      - name: 重新生成 README
+      - name: 重新生成 README 与单页
         run: python scripts/render.py
 
       - name: 判断是否有改动
         id: diff
         run: |
-          if git diff --quiet -- data/versions.yaml README.md README.en.md; then
+          # 单页 docs/index.html 也是生成物，必须一起判断、一起提交，
+          # 否则合并后 Pages 还是旧数据，还会让 render-check 判不一致
+          if git diff --quiet -- data/versions.yaml README.md README.en.md docs/index.html; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "没有新版本，结束。"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- data/versions.yaml README.md README.en.md
+            git diff --stat -- data/versions.yaml README.md README.en.md docs/index.html
           fi
 
       - name: 有安全公告时给出警告
@@ -85,7 +87,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BR"
-          git add data/versions.yaml README.md README.en.md
+          git add data/versions.yaml README.md README.en.md docs/index.html
 
           TITLE="chore: 同步上游最新版本"
           if grep -q "security_level: confirmed" data/versions.yaml; then

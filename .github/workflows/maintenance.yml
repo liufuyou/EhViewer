@@ -1,5 +1,6 @@
 name: maintenance
 
+# 核对日期过期时开 issue 提醒，而不是把日期从清单里删掉。
 # GitHub 会在仓库 60 天没有推送后停用定时任务，所以同时挂 push 兜底
 
 on:
@@ -18,12 +19,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  expire:
+  stale:
     runs-on: ubuntu-latest
-    # 只有这个 job 需要写：推清理分支、开 PR
+    # 只读清单、开 issue，不需要写仓库
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      issues: write
     steps:
       # 固定到完整 SHA，防止上游把 tag 移到别的提交上
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -35,27 +36,33 @@ jobs:
       - name: 安装依赖
         run: python -m pip install -q -r scripts/requirements.txt
 
-      - name: 清理到期字段
-        run: python scripts/expire.py
+      - name: 检查清单是否过期
+        id: stale
+        run: |
+          set +e
+          body="$(python scripts/stale_check.py --markdown)"
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          {
+            echo 'body<<__STALE_EOF__'
+            echo "$body"
+            echo '__STALE_EOF__'
+          } >> "$GITHUB_OUTPUT"
+          echo "$body" >> "$GITHUB_STEP_SUMMARY"
+          exit 0
 
-      - name: 有改动则开 PR
+      - name: 过期则开 issue 提醒
+        if: steps.stale.outputs.code != '0'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BODY: ${{ steps.stale.outputs.body }}
         run: |
-          if git diff --quiet; then
-            echo "没有到期项，结束。"
+          existing="$(gh issue list --state open --search '核对提醒 in:title' --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            echo "已有开启中的核对提醒 #$existing，不重复开。"
             exit 0
           fi
-          git diff --stat
-          BR="chore/expire-$(date -u +%Y%m%d)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BR"
-          git add -A
-          git commit -m "chore: 清理已到期的 README 字段"
-          git push origin "$BR"
-          gh pr create \
-            --title "chore: 清理已到期的 README 字段" \
-            --body "到期的字段已从 \`data/versions.yaml\` 移除，README 重新生成。合并后生效。" \
-            --base main \
-            --head "$BR"
+          printf '%s\n' "$BODY" | gh issue create \
+            --title "核对提醒：清单需要重新核对（$(date -u +%Y-%m-%d)）" \
+            --body-file -

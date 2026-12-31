@@ -33,7 +33,9 @@ TIMEOUT = 25
 
 GH_URL_RE = re.compile(r"https?://github\.com/([^/\s]+)/([^/#?\s]+)")
 
-# 命中这些词判为「疑似涉及安全」，需要人工确认
+# 命中这些词判为「疑似涉及安全」，需要人工确认。
+# 英文按词边界匹配：子串判会让 rce 撞上 source / resource / force 这类普通词。
+# 中文没有词边界，直接按子串。
 SECURITY_TERMS = (
     "cve-",
     "security",
@@ -49,6 +51,12 @@ SECURITY_TERMS = (
     "漏洞",
     "提权",
     "越权",
+)
+# 这些词在英文里是单词的一部分才算命中，用 (?![\w]) 收尾、行首或非字母开头
+ASCII_SECURITY_TERMS = ("security", "vulnerab", "exploit", "rce", "xss", "ssrf", "csrf")
+ASCII_SECURITY_RE = re.compile(
+    r"(?<![a-z0-9])(" + "|".join(ASCII_SECURITY_TERMS) + r")(?![a-z0-9])",
+    re.I,
 )
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}", re.I)
 
@@ -70,6 +78,7 @@ FIELD_ORDER = (
     "security_note",
     "security_note_en",
     "security_checked",
+    "security_manual",
     "prerelease",
     "repo",
     "url",
@@ -108,7 +117,13 @@ def repo_of(variant: dict) -> str | None:
 
 def version_key(tag: str) -> tuple[int, ...]:
     nums = re.findall(r"\d+", tag or "")
-    return tuple(int(n) for n in nums) if nums else (0,)
+    if not nums:
+        return (0,)
+    key = [int(n) for n in nums]
+    # 末尾的 0 不改变大小：1.9.0 和 1.9 是同一版，别把 1.9.0.0 当成新版本
+    while len(key) > 1 and key[-1] == 0:
+        key.pop()
+    return tuple(key)
 
 
 def is_newer(new_tag: str, old_tag: str) -> bool:
@@ -134,9 +149,12 @@ def one_line_summary(body: str | None) -> str:
         s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)
         s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
         s = re.sub(r"https?://\S+", "", s)
+        s = re.sub(r"<[^>]{0,200}>", "", s)        # 上游说明里的 HTML 标签不进 README
         s = re.sub(r"[*_`#>]+", "", s)
         s = re.sub(r"^[-+•·\s]+", "", s)
-        s = re.sub(r"\s+", " ", s).strip(" -—:：")
+        s = re.sub(r"[\x00-\x1f\x7f]", "", s)      # 控制字符
+        s = re.sub(r"\s+", " ", s).strip(" -—:：|")
+        s = s.replace("|", "｜")                    # 全角竖线，避免破坏表格
         if len(s) < 4:
             continue
         low = s.lower()
@@ -146,12 +164,50 @@ def one_line_summary(body: str | None) -> str:
     return ""
 
 
-def security_signals(body: str | None) -> tuple[list[str], str]:
-    """返回 (命中的 CVE 列表, 命中的关键词列表)。"""
+def security_signals(body: str | None) -> tuple[list[str], list[str]]:
+    """返回 (命中的 CVE 列表, 命中的关键词列表)。
+
+    英文关键词按词边界匹配，中文按子串。这样 rce 不会命中 source / force / resource。
+    """
     text = body or ""
     cves = sorted({m.upper() for m in CVE_RE.findall(text)})
-    hits = [t for t in SECURITY_TERMS if t in text.lower()]
-    return cves, hits
+    hits = [m.group(1).lower() for m in ASCII_SECURITY_RE.finditer(text)]
+    if cves:
+        hits.append("cve-")
+    hits += [t for t in SECURITY_TERMS if not t.isascii() and t in text]
+    # 去重并保持出现顺序
+    seen: set[str] = set()
+    ordered = [h for h in hits if not (h in seen or seen.add(h))]
+    return cves, ordered
+
+
+def pick_recent_advisory(advisories: object, published: str) -> dict | None:
+    """从仓库的 advisory 列表里挑一条与这次发版相关的。
+
+    GitHub 这个接口不保证按时间排序，也不能直接当「这次版本有毒」的证据：
+    仓库历史上任何一条公告都会被列出来。所以只在公告发布于这次 release 之前
+    一个窗口内（默认 90 天）才认，避免把三年前的旧公告一直挂在最新版上。
+    """
+    if not isinstance(advisories, list) or not advisories:
+        return None
+    rel = parse_date(published)
+    if rel is None:
+        return None
+    window = 90
+    cands = []
+    for adv in advisories:
+        if not isinstance(adv, dict):
+            continue
+        pub = parse_date((adv.get("published_at") or "")[:10])
+        if pub is None:
+            continue
+        delta = (rel - pub).days
+        if 0 <= delta <= window:
+            cands.append((pub, adv))
+    if not cands:
+        return None
+    cands.sort(key=lambda item: item[0], reverse=True)
+    return cands[0][1]
 
 
 def parse_date(value: str | None) -> date | None:
@@ -170,6 +226,10 @@ def _scalar(value: str) -> str:
     if re.fullmatch(r"[A-Za-z0-9 ._/@+\-]+", value) and not value.startswith((" ", "-")):
         return value
     return json.dumps(value, ensure_ascii=False)
+
+
+def _field_rank(key: str) -> int:
+    return FIELD_ORDER.index(key) if key in FIELD_ORDER else len(FIELD_ORDER)
 
 
 def set_field(lines: list[str], variant_id: str, key: str, value: str) -> bool:
@@ -197,7 +257,7 @@ def set_field(lines: list[str], variant_id: str, key: str, value: str) -> bool:
             return True
 
     # 不存在则插入：按 FIELD_ORDER 找到最后一个应当排在它前面的字段
-    rank = FIELD_ORDER.index(key) if key in FIELD_ORDER else len(FIELD_ORDER)
+    rank = _field_rank(key)
     insert_at = start + 1
     for j in range(start + 1, end):
         m = re.match(r"    ([A-Za-z_][A-Za-z0-9_]*):", lines[j])
@@ -208,6 +268,33 @@ def set_field(lines: list[str], variant_id: str, key: str, value: str) -> bool:
             insert_at = j + 1
     lines.insert(insert_at, rendered)
     return True
+
+
+def del_field(lines: list[str], variant_id: str, key: str) -> bool:
+    """删除指定变体块内的 key。返回是否真的删了。
+
+    安全标记是自动写的，版本升级后若新版本已无安全信号，必须能把它清掉；
+    否则一次误报会永久挂在 README 里。
+    """
+    start = None
+    for i, line in enumerate(lines):
+        if re.fullmatch(rf"  - id: {re.escape(variant_id)}\s*", line):
+            start = i
+            break
+    if start is None:
+        return False
+
+    end = len(lines)
+    for j in range(start + 1, len(lines)):
+        if re.match(r"  - id: ", lines[j]) or re.match(r"^\S", lines[j]):
+            end = j
+            break
+
+    for j in range(start + 1, end):
+        if re.match(rf"    {key}:\s", lines[j]):
+            del lines[j]
+            return True
+    return False
 
 
 def main() -> int:
@@ -273,8 +360,8 @@ def main() -> int:
         advisories, adv_err = api_get(
             f"/repos/{repo}/security-advisories?state=published&per_page=5", token
         )
-        if isinstance(advisories, list) and advisories:
-            latest_adv = advisories[0]
+        latest_adv = pick_recent_advisory(advisories, published)
+        if latest_adv:
             adv_id = latest_adv.get("ghsa_id") or ""
             adv_sum = one_line_summary(latest_adv.get("summary") or "")
             level = "confirmed"
@@ -312,11 +399,18 @@ def main() -> int:
             set_field(lines, v["id"], "version", _scalar(tag))
             set_field(lines, v["id"], "released", published)
             set_field(lines, v["id"], "latest_summary", _scalar(summary or ""))
-            if level:
-                set_field(lines, v["id"], "security_level", _scalar(level))
-                set_field(lines, v["id"], "security_note", _scalar(note))
-                set_field(lines, v["id"], "security_note_en", _scalar(note_en))
-                set_field(lines, v["id"], "security_checked", date.today().isoformat())
+            # security_manual: true 表示这条是人工确认过的判断，脚本不要动它
+            if not v.get("security_manual"):
+                if level:
+                    set_field(lines, v["id"], "security_level", _scalar(level))
+                    set_field(lines, v["id"], "security_note", _scalar(note))
+                    set_field(lines, v["id"], "security_note_en", _scalar(note_en))
+                    set_field(lines, v["id"], "security_checked", date.today().isoformat())
+                else:
+                    # 新版本没有安全信号，把上一次自动写的标记清掉，
+                    # 否则一条误报会一直挂在 README 的「安全提示」里
+                    for key in ("security_level", "security_note", "security_note_en", "security_checked"):
+                        del_field(lines, v["id"], key)
 
     wrote = False
     if args.apply and changes:

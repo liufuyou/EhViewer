@@ -21,11 +21,11 @@
 <style>
 :root{
   --bg:#ffffff;--fg:#18181b;--muted:#71717a;--line:#e4e4e7;--card:#fafafa;
-  --accent:#2563eb;--ok:#047857;--warn:#b45309;--dim:#a1a1aa;
+  --accent:#2563eb;--ok:#047857;--warn:#b45309;--dim:#6b6b74;
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#0b0b0c;--fg:#e8e8ea;--muted:#a1a1aa;--line:#27272a;--card:#141416;
-        --accent:#60a5fa;--ok:#34d399;--warn:#fbbf24;--dim:#52525b;}
+        --accent:#60a5fa;--ok:#34d399;--warn:#fbbf24;--dim:#8a8a94;}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
@@ -72,7 +72,7 @@ html[lang="en"] section h2{font-size:12px;letter-spacing:.08em;text-transform:up
   color:var(--fg);text-decoration:none;background:var(--bg)}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .pre{font-size:12px;color:var(--dim)}
-.warn{font-size:12px;color:var(--warn)}
+.warnline{margin:9px 0 0;font-size:13px;color:var(--warn);line-height:1.55}
 .pill{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid currentColor;
   white-space:nowrap;flex:none;line-height:1.6}
 .pill.active{color:var(--ok)}
@@ -80,6 +80,12 @@ html[lang="en"] section h2{font-size:12px;letter-spacing:.08em;text-transform:up
 .pill.dormant{color:var(--dim)}
 .pill.taken_down,.pill.archived{color:var(--muted)}
 .empty{color:var(--muted);text-align:center;padding:48px 0;font-size:14px}
+.guide{margin-top:34px;padding-top:4px;border-top:1px solid var(--line)}
+.guide h2{font-size:13.5px;letter-spacing:.01em;color:var(--muted);margin:22px 0 8px;font-weight:650}
+html[lang="en"] .guide h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.which,.safety{margin:0;padding-left:18px;font-size:13.5px;color:var(--fg)}
+.which li,.safety li{margin:4px 0}
+.whichNote{margin:10px 0 0;font-size:13px;color:var(--muted)}
 footer{margin-top:30px;border-top:1px solid var(--line);padding:18px 0 44px;
   color:var(--dim);font-size:12.5px}
 footer p{margin:0 0 6px}
@@ -117,6 +123,14 @@ footer a:hover{color:var(--fg)}
 
   <main id="list"></main>
   <p id="empty" class="empty" hidden></p>
+
+  <section id="guide" class="guide" hidden>
+    <h2 id="whichTitle"></h2>
+    <ul id="whichList" class="which"></ul>
+    <p id="whichNote" class="whichNote"></p>
+    <h2 id="safetyTitle"></h2>
+    <ol id="safetyList" class="safety"></ol>
+  </section>
 
   <footer>
     <p data-t="disclaimer"></p>
@@ -198,7 +212,9 @@ footer a:hover{color:var(--fg)}
    "note": "基于原版绿 E，功能上有扩充，更新节奏快",
    "noteEn": "Built on the original Green E; added features, frequent releases",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "nekoinverter",
@@ -219,7 +235,9 @@ footer a:hover{color:var(--fg)}
    "note": "界面保留原样，改动少",
    "noteEn": "Keeps the original UI, minimal changes",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "zhanziyuan",
@@ -240,7 +258,9 @@ footer a:hover{color:var(--fg)}
    "note": "基于 FooIbar 最后版本继续开发",
    "noteEn": "Continues from FooIbar's last release",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "jhetai",
@@ -263,7 +283,9 @@ footer a:hover{color:var(--fg)}
    "note": "同一客户端支持手机和桌面端",
    "noteEn": "One client for phone and desktop",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "exzhawk",
@@ -284,7 +306,9 @@ footer a:hover{color:var(--fg)}
    "note": "基于原版绿 E，改动幅度小",
    "noteEn": "Based on the original Green E, small changes",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "ehpanda",
@@ -305,7 +329,9 @@ footer a:hover{color:var(--fg)}
    "note": "ipa 需侧载（AltStore / SideStore 等）",
    "noteEn": "ipa requires sideloading (AltStore / SideStore)",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "harmony",
@@ -326,7 +352,9 @@ footer a:hover{color:var(--fg)}
    "note": "鸿蒙原生客户端；hap 需侧载",
    "noteEn": "Native HarmonyOS client; hap needs sideloading",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "ujuiujumandan",
@@ -347,7 +375,9 @@ footer a:hover{color:var(--fg)}
    "note": "从 FooIbar 分出来，保留直连",
    "noteEn": "Forked from FooIbar, keeps direct connect",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "codeberg",
@@ -368,7 +398,9 @@ footer a:hover{color:var(--fg)}
    "note": "项目新仓库，代码仍在更新，不再发版",
    "noteEn": "Project's new home; code still moves, no releases since 2025-12",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "fooibar",
@@ -389,7 +421,9 @@ footer a:hover{color:var(--fg)}
    "note": "2026 年核实：仓库因 DMCA 下架，项目搬到 Codeberg，见「已停更」里的 Codeberg 条目",
    "noteEn": "Verified 2026 — taken down via DMCA; moved to Codeberg, listed under Dormant",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "fehviewer",
@@ -412,7 +446,9 @@ footer a:hover{color:var(--fg)}
    "note": "2026 年核实：仓库因 DMCA 下架，链接已不可访问",
    "noteEn": "Verified 2026 — repository taken down via DMCA",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "overhauled",
@@ -433,7 +469,9 @@ footer a:hover{color:var(--fg)}
    "note": "已归档，与新版数据格式不兼容",
    "noteEn": "Archived, incompatible data format with current versions",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "hippo",
@@ -454,7 +492,9 @@ footer a:hover{color:var(--fg)}
    "note": "上游早已停更",
    "noteEn": "Upstream abandoned long ago",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   },
   {
    "id": "nekoinverter_legacy",
@@ -475,9 +515,55 @@ footer a:hover{color:var(--fg)}
    "note": "旧版本线，已由 v1.8.x 取代",
    "noteEn": "Legacy line, superseded by v1.8.x",
    "pre": "",
-   "security": ""
+   "security": "",
+   "securityNote": "",
+   "securityNoteEn": ""
   }
  ],
+ "safety": [
+  {
+   "zh": "只从作者仓库的 Releases 下载，不要用网盘、论坛附件或镜像站。",
+   "en": "Download only from the author's Releases page, never from lockers or mirrors."
+  },
+  {
+   "zh": "认准 `github.com/<作者>/<仓库>/releases`，注意大小写和拼写，仿冒仓库很多。",
+   "en": "Check the URL reads `github.com/<owner>/<repo>/releases` — lookalike repos are common."
+  },
+  {
+   "zh": "装之前核对**包名和签名**是否和上一版一致，同名不同签名就是重打包。",
+   "en": "Verify the **package name and signing key** match the previous build; same name with a different signature means repackaged."
+  }
+ ],
+ "which": [
+  {
+   "labelZh": "Android",
+   "labelEn": "Android",
+   "zh": "「推荐版本」三条，以及「其他 Android 分支」",
+   "en": "the three in Recommended, plus \"Other Android builds\""
+  },
+  {
+   "labelZh": "iOS / iPadOS",
+   "labelEn": "iOS / iPadOS",
+   "zh": "EhPanda",
+   "en": "EhPanda"
+  },
+  {
+   "labelZh": "鸿蒙",
+   "labelEn": "HarmonyOS",
+   "zh": "HarmonyOS EhViewer",
+   "en": "HarmonyOS EhViewer"
+  },
+  {
+   "labelZh": "全平台 / 桌面端",
+   "labelEn": "All platforms / desktop",
+   "zh": "JHenTai",
+   "en": "JHenTai"
+  }
+ ],
+ "whichNote": {
+  "zh": "换版本前先备份收藏和阅读记录，不同分支的数据不通用。",
+  "en": "Back up favorites and history before switching — data formats differ between forks."
+ },
  "i18n": {
   "zh": {
    "toggle": "English",
@@ -501,6 +587,8 @@ footer a:hover{color:var(--fg)}
    "clear": "清除筛选",
    "count": "{n} / {all} 个",
    "countAll": "{all} 个版本",
+   "whichTitle": "该选哪个",
+   "safetyTitle": "下载安全",
    "status": {
     "active": "活跃",
     "low": "更新较少",
@@ -531,6 +619,8 @@ footer a:hover{color:var(--fg)}
    "clear": "Clear filters",
    "count": "{n} of {all}",
    "countAll": "{all} builds",
+   "whichTitle": "Which one",
+   "safetyTitle": "Download safety",
    "status": {
     "active": "Active",
     "low": "Less active",
@@ -557,6 +647,10 @@ let sf = STATUSES.indexOf(init.get('s')) >= 0 ? init.get('s') : 'all';
 function esc(s){
   return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 }
+// 正文里有 **加粗** 和 `代码`，先转义再还原这两种最简单的行内标记
+function md(s){
+  return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+}
 function t(k){ return T[lang][k]; }
 
 function matches(v){
@@ -577,16 +671,20 @@ function card(v){
   const note = lang === 'zh' ? v.note : v.noteEn;
   const plat = lang === 'zh' ? v.platformZh : v.platformEn;
   const bits = [plat, v.version, v.released].filter(x => x && x !== '—').map(esc).join(' · ');
-  const sec = v.security ? ' <span class="warn">⚠️ ' + esc(t('security')) + '</span>' : '';
   const pre = v.pre ? '<span class="pre">' + esc(t('pre')) + ' ' + esc(v.pre) + '</span>' : '';
   const link = v.url && !gone
     ? '<a class="btn" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(t(v.kind)) + '</a>'
     : '';
+  const secNote = lang === 'zh' ? (v.securityNote || v.securityNoteEn || '') : (v.securityNoteEn || v.securityNote || '');
+  const sec = v.security
+    ? '<p class="warnline">⚠️ ' + esc(t('security')) + (secNote ? '：' + esc(secNote) : '') + '</p>'
+    : '';
   return '<article class="card' + (gone ? ' gone' : '') + '" id="' + esc(v.id) + '">'
     + '<div class="top"><div class="name">' + esc(name) + '</div>'
-    + '<span class="pill ' + v.status + '">' + esc(t('status')[v.status] || v.status) + '</span></div>'
-    + '<div class="sub">' + bits + sec + '</div>'
+    + '<span class="pill ' + esc(v.status) + '">' + esc(t('status')[v.status] || v.status) + '</span></div>'
+    + '<div class="sub">' + bits + '</div>'
     + (note ? '<p class="note">' + esc(note) + '</p>' : '')
+    + sec
     + (pre || link ? '<div class="foot">' + pre + link + '</div>' : '')
     + '</article>';
 }
@@ -614,6 +712,28 @@ function renderList(){
     : t('count').replace('{n}', shown).replace('{all}', all);
   $('#clear').hidden = !(q || pf !== 'all' || sf !== 'all');
   syncURL();
+}
+
+function renderGuide(){
+  const which = DATA.which || [];
+  const safety = DATA.safety || [];
+  const host = $('#guide');
+  if (!which.length && !safety.length) { host.hidden = true; return; }
+  host.hidden = false;
+  $('#whichTitle').textContent = t('whichTitle');
+  $('#safetyTitle').textContent = t('safetyTitle');
+  $('#whichList').innerHTML = which.map(function(it){
+    const label = lang === 'zh' ? it.labelZh : it.labelEn;
+    const val = lang === 'zh' ? it.zh : it.en;
+    return '<li><b>' + esc(label) + '</b>' + (lang === 'zh' ? '：' : ': ') + esc(val) + '</li>';
+  }).join('');
+  const wn = (DATA.whichNote || {})[lang] || '';
+  $('#whichNote').textContent = wn;
+  $('#whichNote').hidden = !wn;
+  $('#safetyList').innerHTML = safety.map(function(it){
+    return '<li>' + md(lang === 'zh' ? it.zh : it.en) + '</li>';
+  }).join('');
+  $('#safetyList').hidden = !safety.length;
 }
 
 function syncURL(){
@@ -679,11 +799,17 @@ function rerender(){
   paintTexts();
   paintChips();
   renderList();
+  renderGuide();
 }
 
 // 卡片是脚本插进去的，浏览器解析 HTML 时这些 id 还不存在，不会自动定位，得自己补一次
 function jumpToHash(){
-  const id = decodeURIComponent(location.hash.slice(1));
+  let id = '';
+  try {
+    id = decodeURIComponent(location.hash.slice(1));
+  } catch (e) {
+    return;  // 畸形编码（如 #%E0%A4）不能让整个脚本停下
+  }
   if (!id) return;
   const el = document.getElementById(id);
   if (!el) return;  // 被当前筛选挡住了就什么也不做，不动用户自己选的筛选
@@ -711,6 +837,6 @@ rerender();
 jumpToHash();
 window.addEventListener('hashchange', jumpToHash);
 </script>
-<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: fbe03dd3d8429c75 -->
+<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: 13a4e0b9bf7ddf6f -->
 </body>
 </html>

@@ -15,8 +15,10 @@
     - released 填 Release 发布时间，不是仓库最后提交时间
     - group 必须是 groups 里定义过的 id，章节顺序就是 groups 的顺序
     - variants 的书写顺序就是表格行序，不自动排序
-    - 分组写 collapsed: true 立即收起；写 collapse_after: YYYY-MM-DD 则到期才收起
-    - meta.checked_line_until 到期后由 maintenance workflow 删掉，不必手动清
+    - 分组写 collapsed: true 立即收起；写 collapse_after: YYYY-MM-DD 则到该日期才收起
+    - meta.last_checked 是人工核对日：状态分档以它为准，README 顶部也印这个日期；
+      它不会自动过期，也不该被删掉——过期日期本身就是「该重新核对了」的信号
+    - 自动同步可能写入晚于 last_checked 的 released，这是正常的，渲染只提示不拦
     - 推上去之后 CI 会跑 --check，手改 README 会直接失败
 """
 
@@ -313,13 +315,13 @@ def build(lang: str, data: dict) -> str:
         )
     out.append("")
 
-    # 到期后 maintenance 会删掉该字段
-    if meta.get("checked_line_until"):
-        if lang == "zh":
-            out.append(f"最后核对 `{checked}` · 可用 {available} 个 · 已停更或下架 {gone} 个")
-        else:
-            out.append(f"Last checked `{checked}` · {available} available · {gone} dormant / archived")
-        out.append("")
+    # 最后核对日期是人工填的，必须始终印在 README 上。
+    # 「过期就把这行删掉」会让读者失去唯一的时效信号，所以这里永远输出。
+    if lang == "zh":
+        out.append(f"最后核对 `{checked}` · 可用 {available} 个 · 已停更或下架 {gone} 个")
+    else:
+        out.append(f"Last checked `{checked}` · {available} available · {gone} dormant / archived")
+    out.append("")
 
     # 单页与 README 同源，位置跟着 Pages 走。
     # 这段只讲清「表格在手机上要横滑」和「单页多给什么」。
@@ -348,14 +350,16 @@ def build(lang: str, data: dict) -> str:
         title = group["zh"] if lang == "zh" else group["en"]
         intro = group.get("zh_intro") if lang == "zh" else group.get("en_intro")
 
-        # collapsed 直接收起；collapse_after 到期后收起。两者都没写就一直展开。
+        # collapsed 直接收起；collapse_after 以「最后核对日」为界收起。两者都没写就一直展开。
+        # 用 anchor（清单里的日期）而不是 today()：否则同一天里生成的产物会随日期漂移，
+        # 到了 collapse_after 那天 yaml 没改，CI 的 --check 也会突然失败。
         # 折叠时不出 ## 标题，否则目录里会留一条点了也展不开的锚点。
         raw_col = group.get("collapse_after")
-        collapsed = group.get("collapsed") is True or (
-            bool(raw_col)
-            and date.today()
-            > (raw_col if isinstance(raw_col, date) else date.fromisoformat(str(raw_col)))
-        )
+        if raw_col:
+            col_date = raw_col if isinstance(raw_col, date) else date.fromisoformat(str(raw_col))
+            collapsed = group.get("collapsed") is True or anchor >= col_date
+        else:
+            collapsed = group.get("collapsed") is True
         if collapsed:
             head = f"{title}（{len(items)} 个）" if lang == "zh" else f"{title} ({len(items)})"
             out.append("<details>")
@@ -378,25 +382,21 @@ def build(lang: str, data: dict) -> str:
         out.extend(render_table(items, lang, anchor, active_days, dormant_days))
         out.append("")
 
-    if lang == "zh":
-        out.append("## 该选哪个")
+    # 「该选哪个」来自清单的 which / which_note，单页复用同一份文案
+    which = data.get("which") or []
+    if which:
+        out.append("## 该选哪个" if lang == "zh" else "## Which one")
         out.append("")
-        out.append("- **Android**：「推荐版本」三条，以及「其他 Android 分支」")
-        out.append("- **iOS / iPadOS**：EhPanda")
-        out.append("- **鸿蒙**：HarmonyOS EhViewer")
-        out.append("- **全平台 / 桌面端**：JHenTai")
+        for item in which:
+            label = item.get("label_zh") if lang == "zh" else item.get("label_en")
+            value = item.get("zh") if lang == "zh" else item.get("en")
+            sep = "：" if lang == "zh" else ": "
+            out.append(f"- **{label}**{sep}{value}")
         out.append("")
-        out.append("**换版本前先备份收藏和阅读记录，不同分支的数据不通用。**")
-    else:
-        out.append("## Which one")
+    which_note = (data.get("which_note") or {}).get(lang)
+    if which_note:
+        out.append(f"**{which_note}**")
         out.append("")
-        out.append("- **Android**: the three in Recommended, plus \"Other Android builds\"")
-        out.append("- **iOS / iPadOS**: EhPanda")
-        out.append("- **HarmonyOS**: HarmonyOS EhViewer")
-        out.append("- **All platforms / desktop**: JHenTai")
-        out.append("")
-        out.append("**Back up favorites and history before switching — data formats differ between forks.**")
-    out.append("")
 
     out.extend(render_bullets(data.get("safety") or [], lang,
                               "## 下载安全" if lang == "zh" else "## Download safety", numbered=True))
@@ -506,6 +506,13 @@ def page_payload(data: dict) -> dict:
         low = raw.lower()
         url = v.get("url") or ""
         pre = (v.get("prerelease") or {}).get("version")
+        explicit_platforms = v.get("platforms")
+        if explicit_platforms:
+            platforms = [str(p) for p in explicit_platforms]
+        elif "all platforms" in low:
+            platforms = ["android", "ios", "desktop"]
+        else:
+            platforms = [k for k, words in PLATFORM_KEYS if any(w in low for w in words)]
         variants.append(
             {
                 "id": v["id"],
@@ -516,10 +523,7 @@ def page_payload(data: dict) -> dict:
                 "platform": raw,
                 "platformZh": zh_platform.strip(),
                 "platformEn": en_platform.strip(),
-                "platforms": (
-                    ["android", "ios", "desktop"] if "all platforms" in low
-                    else [k for k, words in PLATFORM_KEYS if any(w in low for w in words)]
-                ),
+                "platforms": platforms,
                 "version": fmt_version(v.get("version")),
                 "released": str(v.get("released") or ""),
                 "url": url,
@@ -528,6 +532,8 @@ def page_payload(data: dict) -> dict:
                 "noteEn": v.get("en_note") or "",
                 "pre": fmt_version(pre) if pre else "",
                 "security": v.get("security_level") or "",
+                "securityNote": v.get("security_note") or "",
+                "securityNoteEn": v.get("security_note_en") or "",
             }
         )
 
@@ -551,6 +557,23 @@ def page_payload(data: dict) -> dict:
             for g in data["groups"]
         ],
         "variants": variants,
+        "safety": [
+            {"zh": item.get("zh") or "", "en": item.get("en") or ""}
+            for item in (data.get("safety") or [])
+        ],
+        "which": [
+            {
+                "labelZh": item.get("label_zh") or "",
+                "labelEn": item.get("label_en") or "",
+                "zh": item.get("zh") or "",
+                "en": item.get("en") or "",
+            }
+            for item in (data.get("which") or [])
+        ],
+        "whichNote": {
+            "zh": (data.get("which_note") or {}).get("zh") or "",
+            "en": (data.get("which_note") or {}).get("en") or "",
+        },
         "i18n": {
             "zh": {
                 "toggle": "English",
@@ -574,6 +597,8 @@ def page_payload(data: dict) -> dict:
                 "clear": "清除筛选",
                 "count": "{n} / {all} 个",
                 "countAll": "{all} 个版本",
+                "whichTitle": "该选哪个",
+                "safetyTitle": "下载安全",
                 "status": status_zh,
             },
             "en": {
@@ -601,6 +626,8 @@ def page_payload(data: dict) -> dict:
                 "clear": "Clear filters",
                 "count": "{n} of {all}",
                 "countAll": "{all} builds",
+                "whichTitle": "Which one",
+                "safetyTitle": "Download safety",
                 "status": status_en,
             },
         },
@@ -641,11 +668,11 @@ PAGE_TEMPLATE = r"""<!doctype html>
 <style>
 :root{
   --bg:#ffffff;--fg:#18181b;--muted:#71717a;--line:#e4e4e7;--card:#fafafa;
-  --accent:#2563eb;--ok:#047857;--warn:#b45309;--dim:#a1a1aa;
+  --accent:#2563eb;--ok:#047857;--warn:#b45309;--dim:#6b6b74;
 }
 @media (prefers-color-scheme:dark){
   :root{--bg:#0b0b0c;--fg:#e8e8ea;--muted:#a1a1aa;--line:#27272a;--card:#141416;
-        --accent:#60a5fa;--ok:#34d399;--warn:#fbbf24;--dim:#52525b;}
+        --accent:#60a5fa;--ok:#34d399;--warn:#fbbf24;--dim:#8a8a94;}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
@@ -692,7 +719,7 @@ html[lang="en"] section h2{font-size:12px;letter-spacing:.08em;text-transform:up
   color:var(--fg);text-decoration:none;background:var(--bg)}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
 .pre{font-size:12px;color:var(--dim)}
-.warn{font-size:12px;color:var(--warn)}
+.warnline{margin:9px 0 0;font-size:13px;color:var(--warn);line-height:1.55}
 .pill{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid currentColor;
   white-space:nowrap;flex:none;line-height:1.6}
 .pill.active{color:var(--ok)}
@@ -700,6 +727,12 @@ html[lang="en"] section h2{font-size:12px;letter-spacing:.08em;text-transform:up
 .pill.dormant{color:var(--dim)}
 .pill.taken_down,.pill.archived{color:var(--muted)}
 .empty{color:var(--muted);text-align:center;padding:48px 0;font-size:14px}
+.guide{margin-top:34px;padding-top:4px;border-top:1px solid var(--line)}
+.guide h2{font-size:13.5px;letter-spacing:.01em;color:var(--muted);margin:22px 0 8px;font-weight:650}
+html[lang="en"] .guide h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.which,.safety{margin:0;padding-left:18px;font-size:13.5px;color:var(--fg)}
+.which li,.safety li{margin:4px 0}
+.whichNote{margin:10px 0 0;font-size:13px;color:var(--muted)}
 footer{margin-top:30px;border-top:1px solid var(--line);padding:18px 0 44px;
   color:var(--dim);font-size:12.5px}
 footer p{margin:0 0 6px}
@@ -738,6 +771,14 @@ footer a:hover{color:var(--fg)}
   <main id="list"></main>
   <p id="empty" class="empty" hidden></p>
 
+  <section id="guide" class="guide" hidden>
+    <h2 id="whichTitle"></h2>
+    <ul id="whichList" class="which"></ul>
+    <p id="whichNote" class="whichNote"></p>
+    <h2 id="safetyTitle"></h2>
+    <ol id="safetyList" class="safety"></ol>
+  </section>
+
   <footer>
     <p data-t="disclaimer"></p>
     <p><a id="repo" href="" target="_blank" rel="noopener">GitHub</a> · <span data-t="generated"></span></p>
@@ -762,6 +803,10 @@ let sf = STATUSES.indexOf(init.get('s')) >= 0 ? init.get('s') : 'all';
 function esc(s){
   return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 }
+// 正文里有 **加粗** 和 `代码`，先转义再还原这两种最简单的行内标记
+function md(s){
+  return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+}
 function t(k){ return T[lang][k]; }
 
 function matches(v){
@@ -782,16 +827,20 @@ function card(v){
   const note = lang === 'zh' ? v.note : v.noteEn;
   const plat = lang === 'zh' ? v.platformZh : v.platformEn;
   const bits = [plat, v.version, v.released].filter(x => x && x !== '—').map(esc).join(' · ');
-  const sec = v.security ? ' <span class="warn">⚠️ ' + esc(t('security')) + '</span>' : '';
   const pre = v.pre ? '<span class="pre">' + esc(t('pre')) + ' ' + esc(v.pre) + '</span>' : '';
   const link = v.url && !gone
     ? '<a class="btn" href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(t(v.kind)) + '</a>'
     : '';
+  const secNote = lang === 'zh' ? (v.securityNote || v.securityNoteEn || '') : (v.securityNoteEn || v.securityNote || '');
+  const sec = v.security
+    ? '<p class="warnline">⚠️ ' + esc(t('security')) + (secNote ? '：' + esc(secNote) : '') + '</p>'
+    : '';
   return '<article class="card' + (gone ? ' gone' : '') + '" id="' + esc(v.id) + '">'
     + '<div class="top"><div class="name">' + esc(name) + '</div>'
-    + '<span class="pill ' + v.status + '">' + esc(t('status')[v.status] || v.status) + '</span></div>'
-    + '<div class="sub">' + bits + sec + '</div>'
+    + '<span class="pill ' + esc(v.status) + '">' + esc(t('status')[v.status] || v.status) + '</span></div>'
+    + '<div class="sub">' + bits + '</div>'
     + (note ? '<p class="note">' + esc(note) + '</p>' : '')
+    + sec
     + (pre || link ? '<div class="foot">' + pre + link + '</div>' : '')
     + '</article>';
 }
@@ -819,6 +868,28 @@ function renderList(){
     : t('count').replace('{n}', shown).replace('{all}', all);
   $('#clear').hidden = !(q || pf !== 'all' || sf !== 'all');
   syncURL();
+}
+
+function renderGuide(){
+  const which = DATA.which || [];
+  const safety = DATA.safety || [];
+  const host = $('#guide');
+  if (!which.length && !safety.length) { host.hidden = true; return; }
+  host.hidden = false;
+  $('#whichTitle').textContent = t('whichTitle');
+  $('#safetyTitle').textContent = t('safetyTitle');
+  $('#whichList').innerHTML = which.map(function(it){
+    const label = lang === 'zh' ? it.labelZh : it.labelEn;
+    const val = lang === 'zh' ? it.zh : it.en;
+    return '<li><b>' + esc(label) + '</b>' + (lang === 'zh' ? '：' : ': ') + esc(val) + '</li>';
+  }).join('');
+  const wn = (DATA.whichNote || {})[lang] || '';
+  $('#whichNote').textContent = wn;
+  $('#whichNote').hidden = !wn;
+  $('#safetyList').innerHTML = safety.map(function(it){
+    return '<li>' + md(lang === 'zh' ? it.zh : it.en) + '</li>';
+  }).join('');
+  $('#safetyList').hidden = !safety.length;
 }
 
 function syncURL(){
@@ -884,11 +955,17 @@ function rerender(){
   paintTexts();
   paintChips();
   renderList();
+  renderGuide();
 }
 
 // 卡片是脚本插进去的，浏览器解析 HTML 时这些 id 还不存在，不会自动定位，得自己补一次
 function jumpToHash(){
-  const id = decodeURIComponent(location.hash.slice(1));
+  let id = '';
+  try {
+    id = decodeURIComponent(location.hash.slice(1));
+  } catch (e) {
+    return;  // 畸形编码（如 #%E0%A4）不能让整个脚本停下
+  }
   if (!id) return;
   const el = document.getElementById(id);
   if (!el) return;  // 被当前筛选挡住了就什么也不做，不动用户自己选的筛选
@@ -936,14 +1013,18 @@ def validate(data: dict) -> None:
             "否则「更新较少」这一档永远取不到。"
         )
 
-    # 到期日不能早于核对日
-    until = meta.get("checked_line_until")
-    if until is not None:
-        until_date = parse_date(until)
-        if until_date is None:
-            sys.exit(f"meta.checked_line_until 不是合法日期：{until!r}")
-        if until_date < parse_date(meta["last_checked"]):
-            sys.exit("meta.checked_line_until 不能早于 meta.last_checked")
+    # 核对日期必须是合法日期
+    if parse_date(meta.get("last_checked")) is None:
+        sys.exit(f"meta.last_checked 不是合法日期：{meta.get('last_checked')!r}")
+
+    stale_after = meta.get("stale_after_days")
+    if stale_after is not None:
+        try:
+            stale_after = int(stale_after)
+        except (TypeError, ValueError):
+            sys.exit(f"meta.stale_after_days 必须是整数：{stale_after!r}")
+        if stale_after <= 0:
+            sys.exit("meta.stale_after_days 必须大于 0")
 
     group_ids = {g["id"] for g in data["groups"]}
     anchor = parse_date(meta["last_checked"])
@@ -975,10 +1056,12 @@ def validate(data: dict) -> None:
             sys.exit(f"变体 {v['id']} 缺少 released（否则无法计算状态）；已下架/归档的条目请显式写 status")
 
         released = parse_date(v.get("released"))
-        if released and anchor and released > anchor:
+        # 只能拦「未来日期」这种明显写错的。自动同步会把上游刚发的版本写进来，
+        # 那个日期晚于人工核对日是正常的，不能拿 last_checked 当上界，否则同步链路会自锁。
+        if released and released > date.today():
             sys.exit(
-                f"变体 {v['id']} 的 released（{released}）晚于 meta.last_checked（{anchor}）。"
-                "发布日期不可能晚于核对日期，请核对这两处。"
+                f"变体 {v['id']} 的 released（{released}）晚于今天（{date.today()}），"
+                "发布日期不可能是未来，请核对。"
             )
 
         pre = v.get("prerelease")
@@ -986,8 +1069,8 @@ def validate(data: dict) -> None:
             if not isinstance(pre, dict) or not pre.get("version") or not pre.get("released"):
                 sys.exit(f"变体 {v['id']} 的 prerelease 必须同时提供 version 与 released")
             pre_released = parse_date(pre["released"])
-            if pre_released and anchor and pre_released > anchor:
-                sys.exit(f"变体 {v['id']} 的 prerelease.released 晚于 meta.last_checked")
+            if pre_released and pre_released > date.today():
+                sys.exit(f"变体 {v['id']} 的 prerelease.released 晚于今天，请核对")
 
         # 安全标记必须写原因
         level = v.get("security_level")
@@ -1005,6 +1088,28 @@ def validate(data: dict) -> None:
     for item in data.get("faq") or []:
         if not all(item.get(k) for k in ("zh_q", "en_q", "zh_a", "en_a")):
             sys.exit(f"FAQ 的每一条都必须有 zh/en 的问题与答案：{item}")
+    for item in data.get("which") or []:
+        if not all(item.get(k) for k in ("label_zh", "label_en", "zh", "en")):
+            sys.exit(f"「该选哪个」的每一条都必须有 label_zh / label_en / zh / en：{item}")
+    which_note = data.get("which_note")
+    if which_note is not None:
+        if not isinstance(which_note, dict) or not which_note.get("zh") or not which_note.get("en"):
+            sys.exit("which_note 必须同时提供 zh 与 en")
+
+    # 显式 platforms 只能写筛选器认得的桶，写错了筛选会静默漏条目
+    known_platforms = {key for key, _ in PLATFORM_KEYS}
+    for v in data["variants"]:
+        if "platforms" not in v:
+            continue
+        value = v["platforms"]
+        if not isinstance(value, list) or not value:
+            sys.exit(f"变体 {v['id']} 的 platforms 必须是非空列表")
+        bad = [p for p in value if p not in known_platforms]
+        if bad:
+            sys.exit(
+                f"变体 {v['id']} 的 platforms 含未知取值：{bad}；"
+                f"可选：{sorted(known_platforms)}"
+            )
 
 
 def warn_group_drift(data: dict) -> None:
@@ -1020,6 +1125,29 @@ def warn_group_drift(data: dict) -> None:
             print(f"提示：{v['id']} 放在「已停更」分组，但最近发过版（{v.get('released')}），考虑移回上面的分组。", file=sys.stderr)
         if v["group"] not in ("dormant", "archived") and status == "dormant":
             print(f"提示：{v['id']} 已超过 {dormant_days} 天没发版，考虑移入「已停更」分组。", file=sys.stderr)
+
+
+def warn_anchor(data: dict) -> None:
+    """最后核对日太旧、或有条目发布日期晚于它时提示一句（只走 stderr，不影响生成物）。"""
+    meta = data["meta"]
+    anchor = parse_date(meta["last_checked"])
+    if anchor is None:
+        return
+    stale_after = int(meta.get("stale_after_days", 45) or 45)
+    age = (date.today() - anchor).days
+    if age > stale_after:
+        print(
+            f"提示：meta.last_checked 是 {anchor}，距今 {age} 天，超过 {stale_after} 天。"
+            "核对后请把它改成今天，README 与单页顶部的日期会跟着更新。",
+            file=sys.stderr,
+        )
+    ahead = [v["id"] for v in data["variants"] if (parse_date(v.get("released")) or anchor) > anchor]
+    if ahead:
+        print(
+            "提示：这些条目的发布日期晚于 meta.last_checked：" + "、".join(ahead) +
+            "。自动同步写入的新版本就是这样，核对后把 last_checked 推到今天即可。",
+            file=sys.stderr,
+        )
 
 
 # note 写得像广告时提示一句。只提示不拦：这些词有合理用法，机器判不了。
@@ -1069,6 +1197,7 @@ def main(argv: list[str]) -> int:
     check_only = "--check" in argv
     data = yaml.safe_load(DATA.read_text(encoding="utf-8"))
     validate(data)
+    warn_anchor(data)
     warn_group_drift(data)
     warn_note_style(data)
 

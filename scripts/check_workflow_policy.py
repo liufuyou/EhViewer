@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
 
-# R1：出现在 on: 下的键（缩进 2 空格）
+# 这些触发器写在 on: 下，不管是块写法（缩进 2 空格）还是行内写法 on: [a, b]
 DANGEROUS_TRIGGERS = ("pull_request_target", "workflow_run", "issue_comment")
 
 # R2：明文凭据形态
@@ -43,21 +43,46 @@ USES = re.compile(r"^\s*-?\s*uses:\s*(\S+)")
 PINNED = re.compile(r"^[^@]+@[0-9a-f]{40}$")
 
 
+def strip_comment(line: str) -> str:
+    """去掉行尾注释。粗略处理：不在引号里、前面是空白或行首的 # 才算注释。"""
+    out = []
+    quote = ""
+    prev = " "
+    for ch in line:
+        if quote:
+            out.append(ch)
+            if ch == quote:
+                quote = ""
+        elif ch in ("'", '"'):
+            quote = ch
+            out.append(ch)
+        elif ch == "#" and prev in " \t":
+            break
+        else:
+            out.append(ch)
+        prev = ch
+    return "".join(out).rstrip()
+
+
 def check_file(path: Path) -> list[str]:
     problems: list[str] = []
     name = path.relative_to(ROOT).as_posix()
     lines = path.read_text(encoding="utf-8").splitlines()
 
     seen_permissions = False
-    in_run_block = False
 
-    for no, line in enumerate(lines, 1):
+    for no, raw_line in enumerate(lines, 1):
+        line = strip_comment(raw_line)
         stripped = line.strip()
         where = f"{name}:{no}"
 
-        # R1
+        # R1：键写法任意缩进都算；行内 / 块写法 on: [ a, b ] 里出现也算
         for trig in DANGEROUS_TRIGGERS:
-            if re.match(rf"^\s{{2}}{trig}\s*:", line):
+            key_form = re.match(rf"^\s*{re.escape(trig)}\s*:", line)
+            flow_form = bool(re.match(r"^\s*on\s*:\s*\[", line)) and bool(
+                re.search(rf"\b{re.escape(trig)}\b", line)
+            )
+            if key_form or flow_form:
                 problems.append(f"{where} R1 危险触发器 {trig}（外来代码会在本仓上下文执行）")
 
         # R2 明文凭据
@@ -86,12 +111,6 @@ def check_file(path: Path) -> list[str]:
             problems.append(f"{where} R3 permissions 不得使用 write-all")
         if re.match(r"^\s+permissions\s*:\s*\{\s*\}\s*$", line):
             problems.append(f"{where} R3 permissions 为空对象，请显式列出")
-
-        # 用于跳过 run: 块里的注释干扰（保持简单，仅跟踪缩进）
-        if re.match(r"^\s+run:\s*[|>]", line):
-            in_run_block = True
-        elif in_run_block and stripped and not line.startswith(" " * 8):
-            in_run_block = False
 
     if not seen_permissions:
         problems.append(f"{name} R3 缺少顶层 permissions 声明")
