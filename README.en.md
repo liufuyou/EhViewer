@@ -93,6 +93,10 @@ Last checked `2027-01-01` · 7 available · 7 dormant / archived
 
 ## FAQ
 
+**Clicking download shows "This project may contain sexually explicit content"?**
+
+That's GitHub's standard notice for adult-oriented repositories, not a broken link. Click "View repository" to continue (you'll be asked to sign in first if you aren't), then open Releases to download. Most browsers only ask once.
+
 **Pagination broken, thumbnails all blank, or endless loading?**
 
 Update first. Then check your network route, the host / DoH / SNI options in advanced settings, and clear the cache. Front-end changes on E-Hentai hit every third-party client; forks fix it at different speeds.
@@ -129,4 +133,4 @@ Commits up to `5c584b9` remain published under GPL-3.0, which cannot be revoked.
 > Nobody is entitled to demand unpaid work from others, ever.
 
 <a href="https://star-history.com/#liufuyou/EhViewer&Date"><img src="https://api.star-history.com/svg?repos=liufuyou/EhViewer&type=Date&legend=top-left" alt="star history" width="620"></a>
-<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: f655e6dd08219b00 -->
+<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: 2bb625f66cf266e9 -->

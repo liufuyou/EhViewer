@@ -86,6 +86,10 @@ html[lang="en"] .guide h2{font-size:12px;letter-spacing:.08em;text-transform:upp
 .which,.safety{margin:0;padding-left:18px;font-size:13.5px;color:var(--fg)}
 .which li,.safety li{margin:4px 0}
 .whichNote{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.faq{margin:0;font-size:13.5px;color:var(--fg)}
+.faq .q{font-weight:600;margin:12px 0 2px}
+.faq .q:first-child{margin-top:0}
+.faq .a{margin:0;opacity:.92}
 footer{margin-top:30px;border-top:1px solid var(--line);padding:18px 0 44px;
   color:var(--dim);font-size:12.5px}
 footer p{margin:0 0 6px}
@@ -130,6 +134,8 @@ footer a:hover{color:var(--fg)}
     <p id="whichNote" class="whichNote"></p>
     <h2 id="safetyTitle"></h2>
     <ol id="safetyList" class="safety"></ol>
+    <h2 id="faqTitle"></h2>
+    <div id="faqList" class="faq"></div>
   </section>
 
   <footer>
@@ -564,6 +570,38 @@ footer a:hover{color:var(--fg)}
   "zh": "换版本前先备份收藏和阅读记录，不同分支的数据不通用。",
   "en": "Back up favorites and history before switching — data formats differ between forks."
  },
+ "faq": [
+  {
+   "zhQ": "点下载后看到「This project may contain sexually explicit content」？",
+   "enQ": "Clicking download shows \"This project may contain sexually explicit content\"?",
+   "zhA": "这是 GitHub 对成人向仓库的常规提示，不是链接失效。点页面上的 View repository 就能进入（未登录时会先要求登录），再点 Releases 下载。同一浏览器确认过一次后一般不会再弹。",
+   "enA": "That's GitHub's standard notice for adult-oriented repositories, not a broken link. Click \"View repository\" to continue (you'll be asked to sign in first if you aren't), then open Releases to download. Most browsers only ask once."
+  },
+  {
+   "zhQ": "打开后无法翻页 / 缩略图全裂 / 一直转圈？",
+   "enQ": "Pagination broken, thumbnails all blank, or endless loading?",
+   "zhA": "先升级到最新版。还不行就依次看网络线路、应用内「高级设置」里的 host / DoH / SNI，再清缓存。E 站前端一改，所有第三方客户端都会受影响，各分支修复的时间不一样。",
+   "enA": "Update first. Then check your network route, the host / DoH / SNI options in advanced settings, and clear the cache. Front-end changes on E-Hentai hit every third-party client; forks fix it at different speeds."
+  },
+  {
+   "zhQ": "登录失败，或者里站是空白页（Sad Panda）？",
+   "enQ": "Login fails, or ExHentai shows a blank page (Sad Panda)?",
+   "zhA": "里站需要登录态。三种方式：账号密码（部分分支因验证码失效）、Cookie 登录、网页登录。网页登录要过 Cloudflare，一直循环就先更新 WebView，或改用 Cookie。",
+   "enA": "ExHentai needs a signed-in session. Three ways in — username/password (broken on some forks), cookie login, or web login. Web login has to pass Cloudflare; if it keeps looping, update your WebView or use cookies."
+  },
+  {
+   "zhQ": "换了客户端，书签和下载记录没了？",
+   "enQ": "Favorites and downloads vanished after switching clients?",
+   "zhA": "不同分支的数据库不通用。换之前先在旧客户端导出备份；部分分支支持从压缩包或本地目录导入。",
+   "enA": "Databases differ between forks. Export a backup from the old client first; some forks can import from an archive or a local folder."
+  },
+  {
+   "zhQ": "为什么列表里没有 XXX？",
+   "enQ": "Why isn't XXX listed?",
+   "zhA": "通常是已下架、很久没发版，或者没有公开的下载地址。反馈问题时请附上设备型号、系统版本、版本号和复现步骤。",
+   "enA": "Usually because it was taken down, abandoned, or has no public download. When reporting, include device model, OS version, build number and reproduction steps."
+  }
+ ],
  "i18n": {
   "zh": {
    "toggle": "English",
@@ -589,6 +627,7 @@ footer a:hover{color:var(--fg)}
    "countAll": "{all} 个版本",
    "whichTitle": "该选哪个",
    "safetyTitle": "下载安全",
+   "faqTitle": "常见问题",
    "status": {
     "active": "活跃",
     "low": "更新较少",
@@ -621,6 +660,7 @@ footer a:hover{color:var(--fg)}
    "countAll": "{all} builds",
    "whichTitle": "Which one",
    "safetyTitle": "Download safety",
+   "faqTitle": "FAQ",
    "status": {
     "active": "Active",
     "low": "Less active",
@@ -717,11 +757,13 @@ function renderList(){
 function renderGuide(){
   const which = DATA.which || [];
   const safety = DATA.safety || [];
+  const faq = DATA.faq || [];
   const host = $('#guide');
-  if (!which.length && !safety.length) { host.hidden = true; return; }
+  if (!which.length && !safety.length && !faq.length) { host.hidden = true; return; }
   host.hidden = false;
   $('#whichTitle').textContent = t('whichTitle');
   $('#safetyTitle').textContent = t('safetyTitle');
+  $('#faqTitle').textContent = t('faqTitle');
   $('#whichList').innerHTML = which.map(function(it){
     const label = lang === 'zh' ? it.labelZh : it.labelEn;
     const val = lang === 'zh' ? it.zh : it.en;
@@ -734,6 +776,13 @@ function renderGuide(){
     return '<li>' + md(lang === 'zh' ? it.zh : it.en) + '</li>';
   }).join('');
   $('#safetyList').hidden = !safety.length;
+  $('#faqList').innerHTML = faq.map(function(it){
+    const q = lang === 'zh' ? it.zhQ : it.enQ;
+    const a = lang === 'zh' ? it.zhA : it.enA;
+    return '<div class="q">' + esc(q) + '</div><p class="a">' + md(a) + '</p>';
+  }).join('');
+  $('#faqTitle').hidden = !faq.length;
+  $('#faqList').hidden = !faq.length;
 }
 
 function syncURL(){
@@ -837,6 +886,6 @@ rerender();
 jumpToHash();
 window.addEventListener('hashchange', jumpToHash);
 </script>
-<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: f655e6dd08219b00 -->
+<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: 2bb625f66cf266e9 -->
 </body>
 </html>

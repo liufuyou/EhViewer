@@ -574,6 +574,15 @@ def page_payload(data: dict) -> dict:
             "zh": (data.get("which_note") or {}).get("zh") or "",
             "en": (data.get("which_note") or {}).get("en") or "",
         },
+        "faq": [
+            {
+                "zhQ": item.get("zh_q") or "",
+                "enQ": item.get("en_q") or "",
+                "zhA": item.get("zh_a") or "",
+                "enA": item.get("en_a") or "",
+            }
+            for item in (data.get("faq") or [])
+        ],
         "i18n": {
             "zh": {
                 "toggle": "English",
@@ -599,6 +608,7 @@ def page_payload(data: dict) -> dict:
                 "countAll": "{all} 个版本",
                 "whichTitle": "该选哪个",
                 "safetyTitle": "下载安全",
+                "faqTitle": "常见问题",
                 "status": status_zh,
             },
             "en": {
@@ -628,6 +638,7 @@ def page_payload(data: dict) -> dict:
                 "countAll": "{all} builds",
                 "whichTitle": "Which one",
                 "safetyTitle": "Download safety",
+                "faqTitle": "FAQ",
                 "status": status_en,
             },
         },
@@ -733,6 +744,10 @@ html[lang="en"] .guide h2{font-size:12px;letter-spacing:.08em;text-transform:upp
 .which,.safety{margin:0;padding-left:18px;font-size:13.5px;color:var(--fg)}
 .which li,.safety li{margin:4px 0}
 .whichNote{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.faq{margin:0;font-size:13.5px;color:var(--fg)}
+.faq .q{font-weight:600;margin:12px 0 2px}
+.faq .q:first-child{margin-top:0}
+.faq .a{margin:0;opacity:.92}
 footer{margin-top:30px;border-top:1px solid var(--line);padding:18px 0 44px;
   color:var(--dim);font-size:12.5px}
 footer p{margin:0 0 6px}
@@ -777,6 +792,8 @@ footer a:hover{color:var(--fg)}
     <p id="whichNote" class="whichNote"></p>
     <h2 id="safetyTitle"></h2>
     <ol id="safetyList" class="safety"></ol>
+    <h2 id="faqTitle"></h2>
+    <div id="faqList" class="faq"></div>
   </section>
 
   <footer>
@@ -873,11 +890,13 @@ function renderList(){
 function renderGuide(){
   const which = DATA.which || [];
   const safety = DATA.safety || [];
+  const faq = DATA.faq || [];
   const host = $('#guide');
-  if (!which.length && !safety.length) { host.hidden = true; return; }
+  if (!which.length && !safety.length && !faq.length) { host.hidden = true; return; }
   host.hidden = false;
   $('#whichTitle').textContent = t('whichTitle');
   $('#safetyTitle').textContent = t('safetyTitle');
+  $('#faqTitle').textContent = t('faqTitle');
   $('#whichList').innerHTML = which.map(function(it){
     const label = lang === 'zh' ? it.labelZh : it.labelEn;
     const val = lang === 'zh' ? it.zh : it.en;
@@ -890,6 +909,13 @@ function renderGuide(){
     return '<li>' + md(lang === 'zh' ? it.zh : it.en) + '</li>';
   }).join('');
   $('#safetyList').hidden = !safety.length;
+  $('#faqList').innerHTML = faq.map(function(it){
+    const q = lang === 'zh' ? it.zhQ : it.enQ;
+    const a = lang === 'zh' ? it.zhA : it.enA;
+    return '<div class="q">' + esc(q) + '</div><p class="a">' + md(a) + '</p>';
+  }).join('');
+  $('#faqTitle').hidden = !faq.length;
+  $('#faqList').hidden = !faq.length;
 }
 
 function syncURL(){

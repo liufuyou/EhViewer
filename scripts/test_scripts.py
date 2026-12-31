@@ -428,6 +428,7 @@ class TestGeneratedPage(unittest.TestCase):
         self.assertIn('id="guide"', html)
         self.assertIn('"securityNote"', html)
         self.assertIn('"safety"', html)
+        self.assertIn('"faq"', html)
 
     def test_page_json_is_escaped(self):
         html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")

@@ -254,6 +254,11 @@ safety:
     en: Verify the **package name and signing key** match the previous build; same name with a different signature means repackaged.
 
 faq:
+  - zh_q: 点下载后看到「This project may contain sexually explicit content」？
+    en_q: Clicking download shows "This project may contain sexually explicit content"?
+    zh_a: 这是 GitHub 对成人向仓库的常规提示，不是链接失效。点页面上的 View repository 就能进入（未登录时会先要求登录），再点 Releases 下载。同一浏览器确认过一次后一般不会再弹。
+    en_a: That's GitHub's standard notice for adult-oriented repositories, not a broken link. Click "View repository" to continue (you'll be asked to sign in first if you aren't), then open Releases to download. Most browsers only ask once.
+
   - zh_q: 打开后无法翻页 / 缩略图全裂 / 一直转圈？
     en_q: Pagination broken, thumbnails all blank, or endless loading?
     zh_a: 先升级到最新版。还不行就依次看网络线路、应用内「高级设置」里的 host / DoH / SNI，再清缓存。E 站前端一改，所有第三方客户端都会受影响，各分支修复的时间不一样。

@@ -2,6 +2,11 @@
 
 记录使用者能感知的变化。README 正文不在这里，它是自动生成的。
 
+## 2027-01-01 · 常见问题补充 GitHub 内容提示
+
+- 常见问题新增一条：下载页出现「This project may contain sexually explicit content」是 GitHub 的常规提示，点 View repository 即可进入
+- 单页新增常见问题区，内容与 README 同源
+
 ## 2027-01-01 · 同步六个上游新版本，自动同步补提交前自检
 
 - 核对并同步上游版本：SXJ 2.0.2.12、NekoInverter 1.9.1、ZhanZiyuan 1.15.17、JHenTai 8.0.18+348、EhPanda 3.1.0、HarmonyOS EhViewer 1.2.0

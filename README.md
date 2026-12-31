@@ -93,6 +93,10 @@
 
 ## 常见问题
 
+**点下载后看到「This project may contain sexually explicit content」？**
+
+这是 GitHub 对成人向仓库的常规提示，不是链接失效。点页面上的 View repository 就能进入（未登录时会先要求登录），再点 Releases 下载。同一浏览器确认过一次后一般不会再弹。
+
 **打开后无法翻页 / 缩略图全裂 / 一直转圈？**
 
 先升级到最新版。还不行就依次看网络线路、应用内「高级设置」里的 host / DoH / SNI，再清缓存。E 站前端一改，所有第三方客户端都会受影响，各分支修复的时间不一样。
@@ -129,4 +133,4 @@
 > 无论何时何地，都没有人有权力要求其他人不断为爱发电。
 
 <a href="https://star-history.com/#liufuyou/EhViewer&Date"><img src="https://api.star-history.com/svg?repos=liufuyou/EhViewer&type=Date&legend=top-left" alt="star history" width="620"></a>
-<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: f655e6dd08219b00 -->
+<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: 2bb625f66cf266e9 -->
