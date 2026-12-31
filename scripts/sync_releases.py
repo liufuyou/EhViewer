@@ -73,7 +73,6 @@ FIELD_ORDER = (
     "status",
     "version",
     "released",
-    "latest_summary",
     "security_level",
     "security_note",
     "security_note_en",
@@ -403,7 +402,6 @@ def main() -> int:
         if args.apply:
             set_field(lines, v["id"], "version", _quoted(tag))
             set_field(lines, v["id"], "released", published)
-            set_field(lines, v["id"], "latest_summary", _scalar(summary or ""))
             # security_manual: true 表示这条是人工确认过的判断，脚本不要动它
             if not v.get("security_manual"):
                 if level:

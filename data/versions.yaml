@@ -10,7 +10,7 @@
 # 不写实现技术（Flutter、ArkTS、MD3），不写维护人数，不写「几个月没更新」这种会过期的相对时间。
 #
 # 下面这几个字段由 sync_releases.py 自动写入，人不用手填：
-#   latest_summary / security_level / security_note / security_note_en / security_checked
+#   security_level / security_note / security_note_en / security_checked
 # 人工确认过、不想被脚本改写的安全标记，加 security_manual: true（脚本会整组跳过）。
 
 meta:
@@ -64,7 +64,6 @@ variants:
     platform: Android
     version: "2.0.2.12"
     released: 2026-12-31
-    latest_summary: "阅读页支持保存站点原图"
     url: https://github.com/xiaojieonly/Ehviewer_CN_SXJ/releases
     zh_note: 基于原版绿 E，功能上有扩充，更新节奏快
     en_note: Built on the original Green E; added features, frequent releases
@@ -77,7 +76,6 @@ variants:
     platform: Android 9+
     version: "v1.9.1"
     released: 2026-12-31
-    latest_summary: "⚠ 此版本变更较多，可能引入 BUG，如遇到问题请 提交 ISSUE 。"
     url: https://github.com/EhViewer-NekoInverter/EhViewer/releases
     zh_note: 界面保留原样，改动少
     en_note: Keeps the original UI, minimal changes
@@ -90,7 +88,6 @@ variants:
     platform: Android 9+
     version: "v1.15.17"
     released: 2026-12-03
-    latest_summary: "chore(deps): upgrade compatible dependencies for v1.15.17 by @ZhanZiyuan in"
     url: https://github.com/ZhanZiyuan/EhViewer/releases
     zh_note: 基于 FooIbar 最后版本继续开发
     en_note: Continues from FooIbar's last release
@@ -102,7 +99,6 @@ variants:
     platforms: [android, ios, desktop]   # 不支持鸿蒙，别让「全平台」把它归进鸿蒙筛选
     version: "v8.0.18+348"
     released: 2026-12-26
-    latest_summary: "桌面端支持通过命令行参数（-g / --gallery）直接启动并打开指定画廊或单图页"
     url: https://github.com/jiangtian616/JHenTai/releases
     zh_note: 同一客户端支持手机和桌面端
     en_note: One client for phone and desktop
@@ -127,7 +123,6 @@ variants:
     platform: iOS 26.0+
     version: "3.1.0"
     released: 2026-11-30
-    latest_summary: EhPanda 3.1.0 includes the following improvements.
     url: https://github.com/EhPanda-Team/EhPanda/releases
     zh_note: ipa 需侧载（AltStore / SideStore 等）
     en_note: ipa requires sideloading (AltStore / SideStore)
@@ -138,7 +133,6 @@ variants:
     platform: HarmonyOS 7+
     version: "v1.2.0"
     released: 2026-12-31
-    latest_summary: "重磅更新！功能基本补全，推荐大家更新"
     url: https://github.com/MinamiJogen/HarmonyOS-EhViewer/releases
     zh_note: 鸿蒙原生客户端；hap 需侧载
     en_note: Native HarmonyOS client; hap needs sideloading

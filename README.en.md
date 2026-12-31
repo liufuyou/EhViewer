@@ -11,15 +11,6 @@ Last checked `2027-01-01` · 7 available · 7 dormant / archived
 > [!TIP]
 > **On a phone the tables scroll sideways.** Use the [single page](https://liufuyou.github.io/EhViewer/): one card per build, with its download button, filterable by platform and status.
 
-## Recent updates
-
-- **EhViewer SXJ (New Green E) 2.0.2.12**（2026-12-31）— 阅读页支持保存站点原图
-- **EhViewer NekoInverter (White E) 1.9.1**（2026-12-31）— ⚠ 此版本变更较多，可能引入 BUG，如遇到问题请 提交 ISSUE 。
-- **HarmonyOS EhViewer 1.2.0**（2026-12-31）— 重磅更新！功能基本补全，推荐大家更新
-- **JHenTai 8.0.18+348**（2026-12-26）— 桌面端支持通过命令行参数（-g / --gallery）直接启动并打开指定画廊或单图页
-- **EhViewer ZhanZiyuan (Colored E continuation) 1.15.17**（2026-12-03）— chore(deps): upgrade compatible dependencies for v1.15.17 by @ZhanZiyuan in
-- **EhPanda 3.1.0**（2026-11-30）— EhPanda 3.1.0 includes the following improvements.
-
 ## Recommended
 
 > Android only — other platforms are listed in their own sections below.
@@ -133,4 +124,4 @@ Commits up to `5c584b9` remain published under GPL-3.0, which cannot be revoked.
 > Nobody is entitled to demand unpaid work from others, ever.
 
 <a href="https://star-history.com/#liufuyou/EhViewer&Date"><img src="https://api.star-history.com/svg?repos=liufuyou/EhViewer&type=Date&legend=top-left" alt="star history" width="620"></a>
-<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: 2bb625f66cf266e9 -->
+<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: f209f2122261d3a5 -->

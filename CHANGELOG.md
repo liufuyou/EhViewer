@@ -2,6 +2,11 @@
 
 记录使用者能感知的变化。README 正文不在这里，它是自动生成的。
 
+## 2027-01-01 · 移除「最近更新」区块
+
+- README 不再罗列各分支的上游发布说明首行；版本与日期看各分组表格，改动细节点「下载」看 Releases
+- 清单不再保存 `latest_summary` 字段；一句话摘要只出现在同步报告和 PR 描述里，供合并时判断
+
 ## 2027-01-01 · 常见问题补充 GitHub 内容提示
 
 - 常见问题新增一条：下载页出现「This project may contain sexually explicit content」是 GitHub 的常规提示，点 View repository 即可进入

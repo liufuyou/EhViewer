@@ -137,10 +137,10 @@ class TestYamlLineEditing(unittest.TestCase):
 
     def test_set_field_inserts_in_order(self):
         lines = list(self.SAMPLE)
-        self.assertTrue(sync.set_field(lines, "a", "latest_summary", "hello"))
+        self.assertTrue(sync.set_field(lines, "a", "security_level", "suspected"))
         self.assertIn("    released: 2026-01-01", lines)
-        self.assertIn("    latest_summary: hello", lines)
-        self.assertTrue(lines.index("    latest_summary: hello") > lines.index("    released: 2026-01-01"))
+        self.assertIn("    security_level: suspected", lines)
+        self.assertTrue(lines.index("    security_level: suspected") > lines.index("    released: 2026-01-01"))
 
     def test_set_field_idempotent(self):
         lines = list(self.SAMPLE)

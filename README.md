@@ -11,15 +11,6 @@
 > [!TIP]
 > **手机上表格要左右滑。** 用[单页版](https://liufuyou.github.io/EhViewer/)：一个版本一张卡，下载按钮就在卡上，还能按平台和状态筛。
 
-## 最近更新
-
-- **EhViewer SXJ（新绿 E） 2.0.2.12**（2026-12-31）— 阅读页支持保存站点原图
-- **EhViewer NekoInverter（修白 E） 1.9.1**（2026-12-31）— ⚠ 此版本变更较多，可能引入 BUG，如遇到问题请 提交 ISSUE 。
-- **HarmonyOS EhViewer 1.2.0**（2026-12-31）— 重磅更新！功能基本补全，推荐大家更新
-- **JHenTai 8.0.18+348**（2026-12-26）— 桌面端支持通过命令行参数（-g / --gallery）直接启动并打开指定画廊或单图页
-- **EhViewer ZhanZiyuan（彩 E 延续版） 1.15.17**（2026-12-03）— chore(deps): upgrade compatible dependencies for v1.15.17 by @ZhanZiyuan in
-- **EhPanda 3.1.0**（2026-11-30）— EhPanda 3.1.0 includes the following improvements.
-
 ## 推荐版本
 
 > 这一组只收 Android，其他平台见下面对应分组。
@@ -133,4 +124,4 @@
 > 无论何时何地，都没有人有权力要求其他人不断为爱发电。
 
 <a href="https://star-history.com/#liufuyou/EhViewer&Date"><img src="https://api.star-history.com/svg?repos=liufuyou/EhViewer&type=Date&legend=top-left" alt="star history" width="620"></a>
-<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: 2bb625f66cf266e9 -->
+<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: f209f2122261d3a5 -->

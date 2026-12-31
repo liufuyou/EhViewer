@@ -168,22 +168,6 @@ def render_security(variants: list[dict], lang: str) -> list[str]:
     return out
 
 
-def render_updates(variants: list[dict], lang: str) -> list[str]:
-    items = [v for v in variants if v.get("latest_summary")]
-    if not items:
-        return []
-    items.sort(key=lambda v: str(v.get("released") or ""), reverse=True)
-
-    out = ["## 最近更新" if lang == "zh" else "## Recent updates", ""]
-    for v in items:
-        released = v.get("released") or "—"
-        out.append(
-            f"- **{display_name(v, lang)} {fmt_version(v.get('version'))}**（{released}）— {v['latest_summary']}"
-        )
-    out.append("")
-    return out
-
-
 def render_table(variants: list[dict], lang: str, anchor: date, active_days: int, dormant_days: int) -> list[str]:
     if lang == "zh":
         head = "| 版本 | 平台 | 状态 | 最新版本 | 发布日期 | 获取 |"
@@ -341,7 +325,6 @@ def build(lang: str, data: dict) -> str:
     out.append("")
 
     out.extend(render_security(variants, lang))
-    out.extend(render_updates(variants, lang))
 
     for gid, group in groups.items():
         items = by_group.get(gid, [])
