@@ -536,6 +536,7 @@ def page_payload(data: dict) -> dict:
                 "en": g["en"],
                 "zhIntro": g.get("zh_intro") or "",
                 "enIntro": g.get("en_intro") or "",
+                "collapsed": g.get("collapsed") is True,
             }
             for g in data["groups"]
         ],
@@ -589,6 +590,7 @@ def page_payload(data: dict) -> dict:
                 "clear": "清除筛选",
                 "count": "{n} / {all} 个",
                 "countAll": "{all} 个版本",
+                "collapsedSummary": "展开查看 {n} 个条目",
                 "whichTitle": "该选哪个",
                 "safetyTitle": "下载安全",
                 "faqTitle": "常见问题",
@@ -619,6 +621,7 @@ def page_payload(data: dict) -> dict:
                 "clear": "Clear filters",
                 "count": "{n} of {all}",
                 "countAll": "{all} builds",
+                "collapsedSummary": "Show {n} entries",
                 "whichTitle": "Which one",
                 "safetyTitle": "Download safety",
                 "faqTitle": "FAQ",
@@ -721,6 +724,14 @@ html[lang="en"] section h2{font-size:12px;letter-spacing:.08em;text-transform:up
 .pill.dormant{color:var(--dim)}
 .pill.taken_down,.pill.archived{color:var(--muted)}
 .empty{color:var(--muted);text-align:center;padding:48px 0;font-size:14px}
+section summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;
+  padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);
+  list-style:none;display:flex;align-items:center;width:fit-content}
+section summary::-webkit-details-marker{display:none}
+section summary::before{content:'▸';color:var(--dim);margin-right:8px;transition:transform .15s}
+details[open] summary::before{transform:rotate(90deg)}
+section summary:hover{color:var(--fg);border-color:var(--muted)}
+details .cards{margin-top:10px}
 .guide{margin-top:34px;padding-top:4px;border-top:1px solid var(--line)}
 .guide h2{font-size:13.5px;letter-spacing:.01em;color:var(--muted);margin:22px 0 8px;font-weight:650}
 html[lang="en"] .guide h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
@@ -848,16 +859,28 @@ function card(v){
 function renderList(){
   const out = [];
   let shown = 0;
+  // 折叠组只在无任何筛选时折叠；一旦搜索或筛选，就展开成普通列表，保证命中可见
+  const filtersActive = q || pf !== 'all' || sf !== 'all';
   DATA.groups.forEach(function(g){
-    const items = DATA.variants.filter(v => v.group === g.id && matches(v));
+    const all = DATA.variants.filter(v => v.group === g.id);
+    const items = all.filter(v => matches(v));
     if (!items.length) return;
     shown += items.length;
     out.push('<section><h2>' + esc(lang === 'zh' ? g.zh : g.en) + '</h2>');
     const intro = lang === 'zh' ? g.zhIntro : g.enIntro;
     if (intro) out.push('<p class="intro">' + esc(intro) + '</p>');
-    out.push('<div class="cards">');
+    const folded = g.collapsed && !filtersActive;
+    if (folded) {
+      out.push('<details><summary>'
+        + esc(t('collapsedSummary').replace('{n}', all.length))
+        + '</summary><div class="cards">');
+    } else {
+      out.push('<div class="cards">');
+    }
     items.forEach(v => out.push(card(v)));
-    out.push('</div></section>');
+    out.push('</div>');
+    if (folded) out.push('</details>');
+    out.push('</section>');
   });
   $('#list').innerHTML = out.join('');
   $('#empty').hidden = shown > 0;
@@ -978,6 +1001,9 @@ function jumpToHash(){
   if (!id) return;
   const el = document.getElementById(id);
   if (!el) return;  // 被当前筛选挡住了就什么也不做，不动用户自己选的筛选
+  // 目标卡在折叠区里时先展开，否则定位不到可视位置
+  const det = el.closest('details');
+  if (det && !det.open) det.open = true;
   el.classList.add('target');
   el.scrollIntoView({block: 'center'});
 }

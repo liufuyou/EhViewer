@@ -80,6 +80,14 @@ html[lang="en"] section h2{font-size:12px;letter-spacing:.08em;text-transform:up
 .pill.dormant{color:var(--dim)}
 .pill.taken_down,.pill.archived{color:var(--muted)}
 .empty{color:var(--muted);text-align:center;padding:48px 0;font-size:14px}
+section summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;
+  padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);
+  list-style:none;display:flex;align-items:center;width:fit-content}
+section summary::-webkit-details-marker{display:none}
+section summary::before{content:'▸';color:var(--dim);margin-right:8px;transition:transform .15s}
+details[open] summary::before{transform:rotate(90deg)}
+section summary:hover{color:var(--fg);border-color:var(--muted)}
+details .cards{margin-top:10px}
 .guide{margin-top:34px;padding-top:4px;border-top:1px solid var(--line)}
 .guide h2{font-size:13.5px;letter-spacing:.01em;color:var(--muted);margin:22px 0 8px;font-weight:650}
 html[lang="en"] .guide h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
@@ -153,49 +161,56 @@ footer a:hover{color:var(--fg)}
    "zh": "推荐版本",
    "en": "Recommended",
    "zhIntro": "这一组只收 Android，其他平台见下面对应分组。",
-   "enIntro": "Android only — other platforms are listed in their own sections below."
+   "enIntro": "Android only — other platforms are listed in their own sections below.",
+   "collapsed": false
   },
   {
    "id": "android_alt",
    "zh": "其他 Android 分支",
    "en": "Other Android builds",
    "zhIntro": "",
-   "enIntro": ""
+   "enIntro": "",
+   "collapsed": false
   },
   {
    "id": "cross_platform",
    "zh": "全平台/桌面端",
    "en": "All platforms / Desktop",
    "zhIntro": "",
-   "enIntro": ""
+   "enIntro": "",
+   "collapsed": false
   },
   {
    "id": "ios",
    "zh": "iOS",
    "en": "iOS",
    "zhIntro": "",
-   "enIntro": ""
+   "enIntro": "",
+   "collapsed": false
   },
   {
    "id": "harmonyos",
    "zh": "鸿蒙",
    "en": "HarmonyOS",
    "zhIntro": "",
-   "enIntro": ""
+   "enIntro": "",
+   "collapsed": false
   },
   {
    "id": "dormant",
    "zh": "已停更",
    "en": "Dormant",
    "zhIntro": "",
-   "enIntro": ""
+   "enIntro": "",
+   "collapsed": false
   },
   {
    "id": "archived",
    "zh": "已下架 / 已归档",
    "en": "Taken down / archived",
    "zhIntro": "不要再用这些。部分版本还会导致数据不兼容，迁移前务必备份。",
-   "enIntro": "Do not use these. Some may cause data incompatibility — back up before migrating."
+   "enIntro": "Do not use these. Some may cause data incompatibility — back up before migrating.",
+   "collapsed": true
   }
  ],
  "variants": [
@@ -625,6 +640,7 @@ footer a:hover{color:var(--fg)}
    "clear": "清除筛选",
    "count": "{n} / {all} 个",
    "countAll": "{all} 个版本",
+   "collapsedSummary": "展开查看 {n} 个条目",
    "whichTitle": "该选哪个",
    "safetyTitle": "下载安全",
    "faqTitle": "常见问题",
@@ -658,6 +674,7 @@ footer a:hover{color:var(--fg)}
    "clear": "Clear filters",
    "count": "{n} of {all}",
    "countAll": "{all} builds",
+   "collapsedSummary": "Show {n} entries",
    "whichTitle": "Which one",
    "safetyTitle": "Download safety",
    "faqTitle": "FAQ",
@@ -732,16 +749,28 @@ function card(v){
 function renderList(){
   const out = [];
   let shown = 0;
+  // 折叠组只在无任何筛选时折叠；一旦搜索或筛选，就展开成普通列表，保证命中可见
+  const filtersActive = q || pf !== 'all' || sf !== 'all';
   DATA.groups.forEach(function(g){
-    const items = DATA.variants.filter(v => v.group === g.id && matches(v));
+    const all = DATA.variants.filter(v => v.group === g.id);
+    const items = all.filter(v => matches(v));
     if (!items.length) return;
     shown += items.length;
     out.push('<section><h2>' + esc(lang === 'zh' ? g.zh : g.en) + '</h2>');
     const intro = lang === 'zh' ? g.zhIntro : g.enIntro;
     if (intro) out.push('<p class="intro">' + esc(intro) + '</p>');
-    out.push('<div class="cards">');
+    const folded = g.collapsed && !filtersActive;
+    if (folded) {
+      out.push('<details><summary>'
+        + esc(t('collapsedSummary').replace('{n}', all.length))
+        + '</summary><div class="cards">');
+    } else {
+      out.push('<div class="cards">');
+    }
     items.forEach(v => out.push(card(v)));
-    out.push('</div></section>');
+    out.push('</div>');
+    if (folded) out.push('</details>');
+    out.push('</section>');
   });
   $('#list').innerHTML = out.join('');
   $('#empty').hidden = shown > 0;
@@ -862,6 +891,9 @@ function jumpToHash(){
   if (!id) return;
   const el = document.getElementById(id);
   if (!el) return;  // 被当前筛选挡住了就什么也不做，不动用户自己选的筛选
+  // 目标卡在折叠区里时先展开，否则定位不到可视位置
+  const det = el.closest('details');
+  if (det && !det.open) det.open = true;
   el.classList.add('target');
   el.scrollIntoView({block: 'center'});
 }
