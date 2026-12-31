@@ -1036,6 +1036,13 @@ def validate(data: dict) -> None:
             if not v.get(field):
                 sys.exit(f"变体 {v.get('id') or v} 缺少必填字段：{field}")
 
+        # 裸写的 1.10 会被 YAML 当成浮点数 1.1，版本号必须带引号写成字符串
+        if "version" in v and not isinstance(v["version"], str):
+            sys.exit(
+                f"变体 {v['id']} 的 version 必须是字符串，当前为 "
+                f"{type(v['version']).__name__}：{v['version']!r}；请给版本号加引号"
+            )
+
         if v["id"] in seen_ids:
             sys.exit(f"变体 id 重复：{v['id']}（每条清单项必须有唯一 id）")
         seen_ids.add(v["id"])
@@ -1068,6 +1075,8 @@ def validate(data: dict) -> None:
         if pre is not None:
             if not isinstance(pre, dict) or not pre.get("version") or not pre.get("released"):
                 sys.exit(f"变体 {v['id']} 的 prerelease 必须同时提供 version 与 released")
+            if not isinstance(pre["version"], str):
+                sys.exit(f"变体 {v['id']} 的 prerelease.version 必须是字符串，请给版本号加引号")
             pre_released = parse_date(pre["released"])
             if pre_released and pre_released > date.today():
                 sys.exit(f"变体 {v['id']} 的 prerelease.released 晚于今天，请核对")

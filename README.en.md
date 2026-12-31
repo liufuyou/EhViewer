@@ -6,10 +6,19 @@
 
 <p align="center">A curated index of E-Hentai viewers that are still available, covering Android, iOS, HarmonyOS, and Windows / macOS / Linux desktops.</p>
 
-Last checked `2026-11-21` · 7 available · 7 dormant / archived
+Last checked `2027-01-01` · 7 available · 7 dormant / archived
 
 > [!TIP]
 > **On a phone the tables scroll sideways.** Use the [single page](https://liufuyou.github.io/EhViewer/): one card per build, with its download button, filterable by platform and status.
+
+## Recent updates
+
+- **EhViewer SXJ (New Green E) 2.0.2.12**（2026-12-31）— 阅读页支持保存站点原图
+- **EhViewer NekoInverter (White E) 1.9.1**（2026-12-31）— ⚠ 此版本变更较多，可能引入 BUG，如遇到问题请 提交 ISSUE 。
+- **HarmonyOS EhViewer 1.2.0**（2026-12-31）— 重磅更新！功能基本补全，推荐大家更新
+- **JHenTai 8.0.18+348**（2026-12-26）— 桌面端支持通过命令行参数（-g / --gallery）直接启动并打开指定画廊或单图页
+- **EhViewer ZhanZiyuan (Colored E continuation) 1.15.17**（2026-12-03）— chore(deps): upgrade compatible dependencies for v1.15.17 by @ZhanZiyuan in
+- **EhPanda 3.1.0**（2026-11-30）— EhPanda 3.1.0 includes the following improvements.
 
 ## Recommended
 
@@ -17,9 +26,9 @@ Last checked `2026-11-21` · 7 available · 7 dormant / archived
 
 | Variant | Platform | Status | Latest | Released | Get |
 | --- | --- | --- | --- | --- | --- |
-| EhViewer SXJ (New Green E)<br><sub>Built on the original Green E; added features, frequent releases</sub> | Android | Active | 2.0.2.7 | 2026-11-02 | [Download](https://github.com/xiaojieonly/Ehviewer_CN_SXJ/releases) |
-| EhViewer NekoInverter (White E)<br><sub>Keeps the original UI, minimal changes</sub> | Android 9+ | Active | 1.8.14 | 2026-10-22 | [Download](https://github.com/EhViewer-NekoInverter/EhViewer/releases) |
-| EhViewer ZhanZiyuan (Colored E continuation)<br><sub>Continues from FooIbar's last release</sub> | Android 9+ | Active | 1.15.13 | 2026-11-13 | [Download](https://github.com/ZhanZiyuan/EhViewer/releases) |
+| EhViewer SXJ (New Green E)<br><sub>Built on the original Green E; added features, frequent releases</sub> | Android | Active | 2.0.2.12 | 2026-12-31 | [Download](https://github.com/xiaojieonly/Ehviewer_CN_SXJ/releases) |
+| EhViewer NekoInverter (White E)<br><sub>Keeps the original UI, minimal changes</sub> | Android 9+ | Active | 1.9.1 | 2026-12-31 | [Download](https://github.com/EhViewer-NekoInverter/EhViewer/releases) |
+| EhViewer ZhanZiyuan (Colored E continuation)<br><sub>Continues from FooIbar's last release</sub> | Android 9+ | Active | 1.15.17 | 2026-12-03 | [Download](https://github.com/ZhanZiyuan/EhViewer/releases) |
 
 ## Other Android builds
 
@@ -31,19 +40,19 @@ Last checked `2026-11-21` · 7 available · 7 dormant / archived
 
 | Variant | Platform | Status | Latest | Released | Get |
 | --- | --- | --- | --- | --- | --- |
-| JHenTai<br><sub>One client for phone and desktop</sub> | All platforms | Active | 8.0.18 | 2026-10-23 | [Download](https://github.com/jiangtian616/JHenTai/releases) |
+| JHenTai<br><sub>One client for phone and desktop</sub> | All platforms | Active | 8.0.18+348 | 2026-12-26 | [Download](https://github.com/jiangtian616/JHenTai/releases) |
 
 ## iOS
 
 | Variant | Platform | Status | Latest | Released | Get |
 | --- | --- | --- | --- | --- | --- |
-| EhPanda<br><sub>ipa requires sideloading (AltStore / SideStore)</sub> | iOS 26.0+ | Active | 3.0.0 | 2026-11-12 | [Download](https://github.com/EhPanda-Team/EhPanda/releases) |
+| EhPanda<br><sub>ipa requires sideloading (AltStore / SideStore)</sub> | iOS 26.0+ | Active | 3.1.0 | 2026-11-30 | [Download](https://github.com/EhPanda-Team/EhPanda/releases) |
 
 ## HarmonyOS
 
 | Variant | Platform | Status | Latest | Released | Get |
 | --- | --- | --- | --- | --- | --- |
-| HarmonyOS EhViewer<br><sub>Native HarmonyOS client; hap needs sideloading</sub> | HarmonyOS 7+ | Active | 1.1.0 | 2026-10-08 | [Download](https://github.com/MinamiJogen/HarmonyOS-EhViewer/releases) |
+| HarmonyOS EhViewer<br><sub>Native HarmonyOS client; hap needs sideloading</sub> | HarmonyOS 7+ | Active | 1.2.0 | 2026-12-31 | [Download](https://github.com/MinamiJogen/HarmonyOS-EhViewer/releases) |
 
 ## Dormant
 
@@ -120,4 +129,4 @@ Commits up to `5c584b9` remain published under GPL-3.0, which cannot be revoked.
 > Nobody is entitled to demand unpaid work from others, ever.
 
 <a href="https://star-history.com/#liufuyou/EhViewer&Date"><img src="https://api.star-history.com/svg?repos=liufuyou/EhViewer&type=Date&legend=top-left" alt="star history" width="620"></a>
-<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: 13a4e0b9bf7ddf6f -->
+<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: f655e6dd08219b00 -->

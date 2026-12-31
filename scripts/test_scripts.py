@@ -11,8 +11,12 @@ from __future__ import annotations
 import importlib.util
 import sys
 import unittest
+import urllib.error
 from datetime import date
 from pathlib import Path
+from unittest import mock
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
@@ -30,6 +34,7 @@ render = load("render")
 sync = load("sync_releases")
 policy = load("check_workflow_policy")
 stale = load("stale_check")
+cl = load("check_links")
 
 
 class TestStatus(unittest.TestCase):
@@ -158,6 +163,13 @@ class TestYamlLineEditing(unittest.TestCase):
         self.assertIn("    version: 1.0.0", lines)
         self.assertIn("    version: 9.9.9", lines)
 
+    def test_version_written_with_quotes(self):
+        # 版本号必须带引号写出：裸写 1.10 会被 YAML 解析成浮点数 1.1
+        lines = list(self.SAMPLE)
+        self.assertTrue(sync.set_field(lines, "a", "version", sync._quoted("1.10")))
+        self.assertIn('    version: "1.10"', lines)
+        self.assertEqual(yaml.safe_load("\n".join(lines))["variants"][0]["version"], "1.10")
+
 
 class TestPolicyGuard(unittest.TestCase):
     def check(self, text):
@@ -256,6 +268,19 @@ class TestValidate(unittest.TestCase):
         with self.assertRaises(SystemExit):
             render.validate(d)
 
+    def test_numeric_version_rejected(self):
+        # 裸写 1.10 会被 YAML 解析成浮点数，渲染时悄悄变成 1.1
+        d = self.base()
+        d["variants"][0]["version"] = 1.10
+        with self.assertRaises(SystemExit):
+            render.validate(d)
+
+    def test_numeric_prerelease_version_rejected(self):
+        d = self.base()
+        d["variants"][0]["prerelease"] = {"version": 1.2, "released": date(2026, 11, 20)}
+        with self.assertRaises(SystemExit):
+            render.validate(d)
+
 
 class TestStaleCheck(unittest.TestCase):
     """核对日期过期检查：阈值口径必须和 render 的提示一致。"""
@@ -308,12 +333,93 @@ class TestStaleCheck(unittest.TestCase):
     def test_cli_exit_codes(self):
         import contextlib
         import io
+        import tempfile
 
-        sink = io.StringIO()
-        with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
-            self.assertEqual(stale.main(["--today", "2026-11-21"]), 0)
-            self.assertEqual(stale.main(["--today", "2027-01-06"]), 1)
-            self.assertEqual(stale.main(["--today", "oops"]), 2)
+        # 用固定清单，不依赖仓库里 last_checked 的实际取值
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "versions.yaml"
+            path.write_text(
+                "meta:\n"
+                "  last_checked: 2026-11-21\n"
+                "  stale_after_days: 45\n"
+                "variants: []\n",
+                encoding="utf-8",
+            )
+            sink = io.StringIO()
+            with contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
+                self.assertEqual(stale.main(["--data", str(path), "--today", "2026-11-21"]), 0)
+                self.assertEqual(stale.main(["--data", str(path), "--today", "2027-01-06"]), 1)
+                self.assertEqual(stale.main(["--data", str(path), "--today", "oops"]), 2)
+
+
+class _FakeResp:
+    def __init__(self, status: int):
+        self.status = status
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class TestCheckLinks(unittest.TestCase):
+    """链接巡检：状态码判定、HEAD 回退 GET、不可达只重试一次。"""
+
+    URL = "https://example.com/a"
+
+    def http_error(self, code: int):
+        return urllib.error.HTTPError(self.URL, code, "err", None, None)
+
+    def test_ok(self):
+        with mock.patch.object(cl.urllib.request, "urlopen", return_value=_FakeResp(200)) as m:
+            self.assertEqual(cl.check_once(self.URL), ("OK", 200, ""))
+        self.assertEqual(m.call_count, 1)
+
+    def test_dead_codes(self):
+        for code in (400, 404, 410):
+            with mock.patch.object(cl.urllib.request, "urlopen", side_effect=self.http_error(code)):
+                self.assertEqual(cl.check_once(self.URL)[0], "DEAD")
+
+    def test_451_is_taken_down(self):
+        with mock.patch.object(cl.urllib.request, "urlopen", side_effect=self.http_error(451)):
+            level, code, _ = cl.check_once(self.URL)
+        self.assertEqual((level, code), ("TAKEN_DOWN", 451))
+
+    def test_403_is_not_dead(self):
+        with mock.patch.object(cl.urllib.request, "urlopen", side_effect=self.http_error(403)):
+            level, code, note = cl.check_once(self.URL)
+        self.assertEqual((level, code), ("OK", 403))
+        self.assertIn("反爬", note)
+
+    def test_head_405_falls_back_to_get(self):
+        with mock.patch.object(
+            cl.urllib.request, "urlopen", side_effect=[self.http_error(405), _FakeResp(200)]
+        ) as m:
+            self.assertEqual(cl.check_once(self.URL), ("OK", 200, ""))
+        self.assertEqual(m.call_count, 2)
+        self.assertEqual(m.call_args_list[0].args[0].get_method(), "HEAD")
+        self.assertEqual(m.call_args_list[1].args[0].get_method(), "GET")
+
+    def test_unreachable_retries_once(self):
+        first = ("UNREACHABLE", "ERR", "timeout")
+        with mock.patch.object(cl, "check_once", side_effect=[first, ("OK", 200, "")]) as m, \
+                mock.patch.object(cl.time, "sleep"):
+            self.assertEqual(cl.check(self.URL), ("OK", 200, ""))
+        self.assertEqual(m.call_count, 2)
+
+    def test_unreachable_after_retry_is_marked(self):
+        first = ("UNREACHABLE", "ERR", "timeout")
+        with mock.patch.object(cl, "check_once", side_effect=[first, first]), \
+                mock.patch.object(cl.time, "sleep"):
+            level, _, note = cl.check(self.URL)
+        self.assertEqual(level, "UNREACHABLE")
+        self.assertIn("已重试 1 次", note)
+
+    def test_dead_is_not_retried(self):
+        with mock.patch.object(cl, "check_once", return_value=("DEAD", 404, "链接失效")) as m:
+            self.assertEqual(cl.check(self.URL)[0], "DEAD")
+        self.assertEqual(m.call_count, 1)
 
 
 class TestGeneratedPage(unittest.TestCase):

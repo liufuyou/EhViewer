@@ -9,9 +9,15 @@ on:
     paths:
       - "data/versions.yaml"
       - "scripts/check_links.py"
+      - "scripts/requirements.txt"
+      - ".github/workflows/link-check.yml"
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:

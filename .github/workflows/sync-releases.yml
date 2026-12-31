@@ -78,6 +78,25 @@ jobs:
         run: |
           echo "::warning::发现已确认的上游安全公告，请优先审查本次改动，并在合并前核实影响范围。"
 
+      # GITHUB_TOKEN 推的分支和开的 PR 不会再触发 pull_request 事件，
+      # render-check / policy-guard 在机器人 PR 上不会跑，这里先补一遍同样的检查。
+      - name: 提交前自检
+        if: steps.diff.outputs.changed == 'true' && inputs.dry_run != true
+        run: |
+          python -m unittest discover -s scripts -p "test_*.py" -v
+          python scripts/render.py --check
+          # --check 只比对字符串，页面里的 JS 语法要单独查一次
+          python - <<'PY'
+          import pathlib
+          import re
+          html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
+          blocks = re.findall(r"<script>(.*?)</script>", html, re.S)
+          for i, block in enumerate(blocks):
+              pathlib.Path(f"page-{i}.js").write_text(block, encoding="utf-8")
+          print(f"提取 {len(blocks)} 段脚本：" + "、".join(str(len(b)) for b in blocks) + " 字符")
+          PY
+          for f in page-*.js; do node --check "$f"; done
+
       - name: 提交分支并开 PR
         if: steps.diff.outputs.changed == 'true' && inputs.dry_run != true
         env:

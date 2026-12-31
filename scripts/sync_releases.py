@@ -228,6 +228,11 @@ def _scalar(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def _quoted(value: str) -> str:
+    """版本号一律加双引号写出：裸写的 1.10 会被 YAML 解析成浮点数 1.1。"""
+    return json.dumps(value, ensure_ascii=False)
+
+
 def _field_rank(key: str) -> int:
     return FIELD_ORDER.index(key) if key in FIELD_ORDER else len(FIELD_ORDER)
 
@@ -396,7 +401,7 @@ def main() -> int:
         )
 
         if args.apply:
-            set_field(lines, v["id"], "version", _scalar(tag))
+            set_field(lines, v["id"], "version", _quoted(tag))
             set_field(lines, v["id"], "released", published)
             set_field(lines, v["id"], "latest_summary", _scalar(summary or ""))
             # security_manual: true 表示这条是人工确认过的判断，脚本不要动它

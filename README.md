@@ -6,10 +6,19 @@
 
 <p align="center">EhViewer 是一个 E-Hentai 阅读器合集，提供目前仍然可用的版本，覆盖 Android、iOS、鸿蒙，以及 Windows / macOS / Linux 桌面端。</p>
 
-最后核对 `2026-11-21` · 可用 7 个 · 已停更或下架 7 个
+最后核对 `2027-01-01` · 可用 7 个 · 已停更或下架 7 个
 
 > [!TIP]
 > **手机上表格要左右滑。** 用[单页版](https://liufuyou.github.io/EhViewer/)：一个版本一张卡，下载按钮就在卡上，还能按平台和状态筛。
+
+## 最近更新
+
+- **EhViewer SXJ（新绿 E） 2.0.2.12**（2026-12-31）— 阅读页支持保存站点原图
+- **EhViewer NekoInverter（修白 E） 1.9.1**（2026-12-31）— ⚠ 此版本变更较多，可能引入 BUG，如遇到问题请 提交 ISSUE 。
+- **HarmonyOS EhViewer 1.2.0**（2026-12-31）— 重磅更新！功能基本补全，推荐大家更新
+- **JHenTai 8.0.18+348**（2026-12-26）— 桌面端支持通过命令行参数（-g / --gallery）直接启动并打开指定画廊或单图页
+- **EhViewer ZhanZiyuan（彩 E 延续版） 1.15.17**（2026-12-03）— chore(deps): upgrade compatible dependencies for v1.15.17 by @ZhanZiyuan in
+- **EhPanda 3.1.0**（2026-11-30）— EhPanda 3.1.0 includes the following improvements.
 
 ## 推荐版本
 
@@ -17,9 +26,9 @@
 
 | 版本 | 平台 | 状态 | 最新版本 | 发布日期 | 获取 |
 | --- | --- | --- | --- | --- | --- |
-| EhViewer SXJ（新绿 E）<br><sub>基于原版绿 E，功能上有扩充，更新节奏快</sub> | Android | 活跃 | 2.0.2.7 | 2026-11-02 | [下载](https://github.com/xiaojieonly/Ehviewer_CN_SXJ/releases) |
-| EhViewer NekoInverter（修白 E）<br><sub>界面保留原样，改动少</sub> | Android 9+ | 活跃 | 1.8.14 | 2026-10-22 | [下载](https://github.com/EhViewer-NekoInverter/EhViewer/releases) |
-| EhViewer ZhanZiyuan（彩 E 延续版）<br><sub>基于 FooIbar 最后版本继续开发</sub> | Android 9+ | 活跃 | 1.15.13 | 2026-11-13 | [下载](https://github.com/ZhanZiyuan/EhViewer/releases) |
+| EhViewer SXJ（新绿 E）<br><sub>基于原版绿 E，功能上有扩充，更新节奏快</sub> | Android | 活跃 | 2.0.2.12 | 2026-12-31 | [下载](https://github.com/xiaojieonly/Ehviewer_CN_SXJ/releases) |
+| EhViewer NekoInverter（修白 E）<br><sub>界面保留原样，改动少</sub> | Android 9+ | 活跃 | 1.9.1 | 2026-12-31 | [下载](https://github.com/EhViewer-NekoInverter/EhViewer/releases) |
+| EhViewer ZhanZiyuan（彩 E 延续版）<br><sub>基于 FooIbar 最后版本继续开发</sub> | Android 9+ | 活跃 | 1.15.17 | 2026-12-03 | [下载](https://github.com/ZhanZiyuan/EhViewer/releases) |
 
 ## 其他 Android 分支
 
@@ -31,19 +40,19 @@
 
 | 版本 | 平台 | 状态 | 最新版本 | 发布日期 | 获取 |
 | --- | --- | --- | --- | --- | --- |
-| JHenTai<br><sub>同一客户端支持手机和桌面端</sub> | 全平台 | 活跃 | 8.0.18 | 2026-10-23 | [下载](https://github.com/jiangtian616/JHenTai/releases) |
+| JHenTai<br><sub>同一客户端支持手机和桌面端</sub> | 全平台 | 活跃 | 8.0.18+348 | 2026-12-26 | [下载](https://github.com/jiangtian616/JHenTai/releases) |
 
 ## iOS
 
 | 版本 | 平台 | 状态 | 最新版本 | 发布日期 | 获取 |
 | --- | --- | --- | --- | --- | --- |
-| EhPanda<br><sub>ipa 需侧载（AltStore / SideStore 等）</sub> | iOS 26.0+ | 活跃 | 3.0.0 | 2026-11-12 | [下载](https://github.com/EhPanda-Team/EhPanda/releases) |
+| EhPanda<br><sub>ipa 需侧载（AltStore / SideStore 等）</sub> | iOS 26.0+ | 活跃 | 3.1.0 | 2026-11-30 | [下载](https://github.com/EhPanda-Team/EhPanda/releases) |
 
 ## 鸿蒙
 
 | 版本 | 平台 | 状态 | 最新版本 | 发布日期 | 获取 |
 | --- | --- | --- | --- | --- | --- |
-| HarmonyOS EhViewer<br><sub>鸿蒙原生客户端；hap 需侧载</sub> | HarmonyOS 7+ | 活跃 | 1.1.0 | 2026-10-08 | [下载](https://github.com/MinamiJogen/HarmonyOS-EhViewer/releases) |
+| HarmonyOS EhViewer<br><sub>鸿蒙原生客户端；hap 需侧载</sub> | HarmonyOS 7+ | 活跃 | 1.2.0 | 2026-12-31 | [下载](https://github.com/MinamiJogen/HarmonyOS-EhViewer/releases) |
 
 ## 已停更
 
@@ -120,4 +129,4 @@
 > 无论何时何地，都没有人有权力要求其他人不断为爱发电。
 
 <a href="https://star-history.com/#liufuyou/EhViewer&Date"><img src="https://api.star-history.com/svg?repos=liufuyou/EhViewer&type=Date&legend=top-left" alt="star history" width="620"></a>
-<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: 13a4e0b9bf7ddf6f -->
+<!-- source: https://github.com/liufuyou/EhViewer | canonical: https://liufuyou.github.io/EhViewer/ | data-fingerprint: f655e6dd08219b00 -->

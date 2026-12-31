@@ -1,7 +1,8 @@
 name: maintenance
 
 # 核对日期过期时开 issue 提醒，而不是把日期从清单里删掉。
-# GitHub 会在仓库 60 天没有推送后停用定时任务，所以同时挂 push 兜底
+# GitHub 会在仓库 60 天没有推送后停用定时任务；push 兜底只能在那之后的有推送时把它唤醒，
+# 若长期没有任何推送，需手动跑一次 workflow_dispatch（或任意一次推送）恢复。
 
 on:
   schedule:
